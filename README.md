@@ -32,7 +32,7 @@ Server((request) => handler.handle(request));
 
 ### Server
 
-Starts a Node HTTP server.
+Starts a cleartext Node HTTP/2 server (h2c). For browser-facing HTTPS/HTTP/2, terminate TLS in a reverse proxy in front of this server.
 
 ### Handler
 

@@ -18,7 +18,7 @@ import * as Plugin from './plugin.ts';
 const Codes = STATUS_CODE;
 const Messages = STATUS_TEXT;
 
-import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
+import { createServer, type Http2Server, type Http2ServerRequest, type Http2ServerResponse } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 
 type NodeServeOptions = {
@@ -30,25 +30,26 @@ type NodeServeOptions = {
     handler?: (request: Request) => Response | Promise<Response>;
 };
 
-async function nodeRequest(request: IncomingMessage): Promise<Request> {
-    const protocol = 'http';
-    const host = request.headers.host ?? 'localhost';
+async function nodeRequest(request: Http2ServerRequest): Promise<Request> {
+    const protocol = request.headers[':scheme'] ?? 'http';
+    const host = request.headers[':authority'] ?? request.headers.host ?? 'localhost';
     const url = `${protocol}://${host}${request.url ?? '/'}`;
     const method = request.method ?? 'GET';
     const headers = new Headers();
     for (const [name, value] of Object.entries(request.headers)) {
+        if (name.startsWith(':')) continue;
         if (Array.isArray(value)) for (const item of value) headers.append(name, item);
         else if (value !== undefined) headers.set(name, value);
     }
+    if (!headers.has('host')) headers.set('host', host);
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     const body = method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks);
     return new Request(url, { method, headers, body: body ? new Uint8Array(body) : undefined });
 }
 
-async function sendResponse(response: ServerResponse, result: Response): Promise<void> {
+async function sendResponse(response: Http2ServerResponse, result: Response): Promise<void> {
     response.statusCode = result.status;
-    response.statusMessage = result.statusText || STATUS_TEXT[result.status] || response.statusMessage;
     result.headers.forEach((value, name) => response.setHeader(name, value));
     const cookies = typeof (result.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie === 'function'
         ? (result.headers as Headers & { getSetCookie: () => string[] }).getSetCookie()
@@ -65,7 +66,7 @@ async function sendResponse(response: ServerResponse, result: Response): Promise
 function Server(
     handlerOrOptions: ((request: Request) => Response | Promise<Response>) | NodeServeOptions,
     maybeOptions?: NodeServeOptions,
-): { finished: Promise<void>; shutdown: () => Promise<void>; ref: () => HttpServer; unref: () => HttpServer } {
+): { finished: Promise<void>; shutdown: () => Promise<void>; ref: () => Http2Server; unref: () => Http2Server } {
     const options = typeof handlerOrOptions === 'function'
         ? { ...maybeOptions, handler: handlerOrOptions }
         : handlerOrOptions;

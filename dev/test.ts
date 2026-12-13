@@ -1,8 +1,27 @@
 import { strict as assert } from 'node:assert';
+import { connect } from 'node:http2';
 import test from 'node:test';
 import { Handler, Payload, Router, Server } from './deps.ts';
 
-const url = 'http://0.0.0.0:8000';
+const url = 'http://127.0.0.1:8000';
+
+async function request(method: string, body?: string): Promise<{ status: number | undefined; text: string }> {
+    const client = connect(url);
+    const stream = client.request({ ':method': method, ':path': '/' });
+    const chunks: Buffer[] = [];
+    const response = new Promise<{ status: number | undefined; text: string }>((resolve, reject) => {
+        stream.on('response', (headers) => {
+            stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+            stream.on('end', () => {
+                client.close();
+                resolve({ status: headers[':status'] as number | undefined, text: Buffer.concat(chunks).toString() });
+            });
+        });
+        stream.on('error', reject);
+    });
+    stream.end(body);
+    return response;
+}
 
 test('start server', async () => {
     const ac = new AbortController();
@@ -42,13 +61,12 @@ test('get', async () => {
 
     const server = Server((request) => handler.handle(request));
 
-    const response = await fetch(url, { method: 'GET' });
+    const response = await request('GET');
 
     await server.shutdown();
 
     assert(response.status === 200);
-    assert(response.statusText === 'OK');
-    assert(await response.text() === 'OK');
+    assert(response.text === 'OK');
 });
 
 test('post', async () => {
@@ -65,15 +83,11 @@ test('post', async () => {
     handler.add(router);
 
     const server = Server((request) => handler.handle(request));
-    const response = await fetch(url, { method: 'POST', body });
+    const response = await request('POST', body);
     await server.shutdown();
 
-    const { status, statusText } = response;
-    const text = await response.text();
-
-    assert(status === 200);
-    assert(statusText === 'OK');
-    assert(text === body);
+    assert(response.status === 200);
+    assert(response.text === body);
 });
 
 // test('get /', async () => {
