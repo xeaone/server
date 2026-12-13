@@ -1,4 +1,3 @@
-// deno-fmt-ignore-file
 import { STATUS_CODE, STATUS_TEXT } from './deps.ts';
 
 import Forwarded from './forwarded.ts';
@@ -9,7 +8,6 @@ import Context from './context.ts';
 import Handler from './handler.ts';
 import Session from './session.ts';
 import Router from './router.ts';
-import Socket from './socket.ts';
 import Cache from './cache.ts';
 import Cors from './cors.ts';
 import File from './file.ts';
@@ -20,7 +18,95 @@ import * as Plugin from './plugin.ts';
 const Codes = STATUS_CODE;
 const Messages = STATUS_TEXT;
 
-const Server = Deno.serve;
+import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+type NodeServeOptions = {
+    port?: number;
+    hostname?: string;
+    signal?: AbortSignal;
+    onListen?: (options: { port: number; hostname: string }) => void;
+    onError?: (error: unknown) => unknown | Promise<unknown>;
+    handler?: (request: Request) => Response | Promise<Response>;
+};
+
+async function nodeRequest(request: IncomingMessage): Promise<Request> {
+    const protocol = 'http';
+    const host = request.headers.host ?? 'localhost';
+    const url = `${protocol}://${host}${request.url ?? '/'}`;
+    const method = request.method ?? 'GET';
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(request.headers)) {
+        if (Array.isArray(value)) for (const item of value) headers.append(name, item);
+        else if (value !== undefined) headers.set(name, value);
+    }
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    const body = method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks);
+    return new Request(url, { method, headers, body: body ? new Uint8Array(body) : undefined });
+}
+
+async function sendResponse(response: ServerResponse, result: Response): Promise<void> {
+    response.statusCode = result.status;
+    response.statusMessage = result.statusText || STATUS_TEXT[result.status] || response.statusMessage;
+    result.headers.forEach((value, name) => response.setHeader(name, value));
+    const cookies = typeof (result.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie === 'function'
+        ? (result.headers as Headers & { getSetCookie: () => string[] }).getSetCookie()
+        : [];
+    if (cookies.length) response.setHeader('set-cookie', cookies);
+    if (result.body) {
+        const bytes = new Uint8Array(await result.arrayBuffer());
+        response.end(bytes);
+    } else {
+        response.end();
+    }
+}
+
+function Server(
+    handlerOrOptions: ((request: Request) => Response | Promise<Response>) | NodeServeOptions,
+    maybeOptions?: NodeServeOptions,
+): { finished: Promise<void>; shutdown: () => Promise<void>; ref: () => HttpServer; unref: () => HttpServer } {
+    const options = typeof handlerOrOptions === 'function'
+        ? { ...maybeOptions, handler: handlerOrOptions }
+        : handlerOrOptions;
+    const handler = options.handler;
+    if (!handler) throw new Error('Server - handler required');
+
+    const httpServer = createServer(async (incoming, response) => {
+        try {
+            const request = await nodeRequest(incoming);
+            await sendResponse(response, await handler(request));
+        } catch (error) {
+            const fallback = options.onError ? await options.onError(error) : undefined;
+            if (fallback instanceof Response) await sendResponse(response, fallback);
+            else {
+                response.statusCode = 500;
+                response.end('Internal Server Error');
+            }
+        }
+    });
+
+    const port = options.port ?? 8000;
+    const hostname = options.hostname ?? '0.0.0.0';
+    const finished = new Promise<void>((resolve, reject) => {
+        httpServer.once('error', reject);
+        httpServer.listen(port, hostname, () => {
+            const address = httpServer.address() as AddressInfo;
+            options.onListen?.({ port: address?.port ?? port, hostname });
+            resolve();
+        });
+    });
+    if (options.signal) {
+        options.signal.addEventListener('abort', () => httpServer.close(), { once: true });
+    }
+
+    return {
+        finished,
+        shutdown: () => new Promise<void>((resolve, reject) => httpServer.close((error) => error ? reject(error) : resolve())),
+        ref: () => httpServer,
+        unref: () => (httpServer.unref(), httpServer),
+    };
+}
 
 export {
     Handle,
@@ -55,9 +141,6 @@ export {
 
     Session,
     Session as session,
-
-    Socket,
-    Socket as socket,
 
     Cache,
     Cache as cache,
@@ -109,9 +192,6 @@ export default {
 
     Plugin,
     plugin: Plugin,
-
-    Socket,
-    socket: Socket,
 
     Cache,
     cache: Cache,

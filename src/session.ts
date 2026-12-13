@@ -281,7 +281,7 @@ export default class Session extends Plugin<boolean> {
             await crypto.subtle.decrypt(
                 { name: 'AES-CBC', iv: vector },
                 key,
-                data,
+                new Uint8Array(data),
             ),
         );
 
@@ -311,7 +311,7 @@ export default class Session extends Plugin<boolean> {
             encoder.encode(`${encrypted}|${stamped}`),
         );
 
-        return encodeBase64Url(signed);
+        return encodeBase64Url(new Uint8Array(signed));
     }
 
     async unsign(encrypted: string, stamped: string, signed: string, signature?: string): Promise<boolean> {

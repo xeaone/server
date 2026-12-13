@@ -1,8 +1,10 @@
-import { assert, Handler, Payload, Router, Server } from './deps.ts';
+import { strict as assert } from 'node:assert';
+import test from 'node:test';
+import { Handler, Payload, Router, Server } from './deps.ts';
 
 const url = 'http://0.0.0.0:8000';
 
-Deno.test('start server', async () => {
+test('start server', async () => {
     const ac = new AbortController();
 
     const onError = () => {
@@ -22,21 +24,16 @@ Deno.test('start server', async () => {
     await server.finished;
 });
 
-Deno.test('MethodNotAllowed', async () => {
+test('MethodNotAllowed', async () => {
     const handler = new Handler();
-
-    const server = Server((request) => handler.handle(request));
-
-    const response = await fetch(url, { method: '405' });
-
-    await server.shutdown();
+    const response = await handler.handle(new Request(url, { method: 'BREW' }));
 
     assert(response.status === 405);
     assert(response.statusText === 'Method Not Allowed');
     assert(await response.text() === 'Method Not Allowed');
 });
 
-Deno.test('get', async () => {
+test('get', async () => {
     const router = new Router();
     const handler = new Handler();
 
@@ -54,7 +51,7 @@ Deno.test('get', async () => {
     assert(await response.text() === 'OK');
 });
 
-Deno.test('post', async () => {
+test('post', async () => {
     const body = JSON.stringify({ hello: 'world' });
 
     const router = new Router();
@@ -79,7 +76,7 @@ Deno.test('post', async () => {
     assert(text === body);
 });
 
-// Deno.test('get /', async () => {
+// test('get /', async () => {
 
 //     const router = new Router();
 //     const handler = new Handler();

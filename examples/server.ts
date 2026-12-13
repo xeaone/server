@@ -1,9 +1,9 @@
 import { File, Handler, Normalize, Payload, Router, Server, Session } from '../src/mod.ts';
 
-import Secret from 'https://deno.land/x/xtool@3.0.1/secret/mod.ts';
+import { randomBytes } from 'node:crypto';
 
-const secret = Secret(64);
-const signature = Secret(64);
+const secret = randomBytes(64).toString('base64url');
+const signature = randomBytes(64).toString('base64url');
 
 const users: Map<string, Record<string, number | string>> = new Map();
 const sessions: Map<string, Record<string, number | string>> = new Map();

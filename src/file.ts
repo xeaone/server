@@ -1,4 +1,6 @@
-import { ByteSliceStream, calculate, extname, ifNoneMatch, join, media } from './deps.ts';
+import { calculate, extname, ifNoneMatch, join, media } from './deps.ts';
+import { readFile, stat as fsStat } from 'node:fs/promises';
+import type { Stats } from 'node:fs';
 import type Context from './context.ts';
 import { Plugin } from './plugin.ts';
 
@@ -61,7 +63,7 @@ export default class File extends Plugin<boolean> {
         return this;
     }
 
-    async #send(context: Context, path: string, extension: string, stat: Deno.FileInfo): Promise<Response> {
+    async #send(context: Context, path: string, extension: string, stat: Stats): Promise<Response> {
         const contentType = media.contentType(extension) ?? media.contentType('application/octet-stream');
 
         // date header if access timestamp is available
@@ -92,8 +94,8 @@ export default class File extends Plugin<boolean> {
         if (!range) {
             context.headers.set('content-type', contentType);
             context.headers.set('content-length', `${stat.size}`);
-            const file = await Deno.open(path, { read: true });
-            return context.ok(file.readable);
+            const data = await readFile(path);
+            return context.ok(data);
         }
 
         // return 416 Range Not Satisfiable if invalid range header value
@@ -117,11 +119,8 @@ export default class File extends Plugin<boolean> {
         context.headers.set('content-length', `${contentLength}`);
 
         // return 206 Partial Content
-        const file = await Deno.open(path, { read: true });
-        await file.seek(start, Deno.SeekMode.Start);
-        const body = file.readable.pipeThrough(new ByteSliceStream(0, contentLength - 1));
-
-        return context.partialContent(body);
+        const data = await readFile(path);
+        return context.partialContent(data.subarray(start, start + contentLength));
     }
 
     async direct(context: Context, path: string): Promise<Response> {
@@ -141,9 +140,9 @@ export default class File extends Plugin<boolean> {
         let stat;
 
         try {
-            stat = await Deno.stat(path);
+            stat = await fsStat(path);
         } catch (error) {
-            if (error instanceof Deno.errors.NotFound) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
                 return context.notFound();
             } else {
                 throw error;
@@ -180,24 +179,24 @@ export default class File extends Plugin<boolean> {
         let stat;
 
         try {
-            stat = await Deno.stat(path);
+            stat = await fsStat(path);
         } catch (error) {
-            if (error instanceof Deno.errors.NotFound) {
+            if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
                 if (!path.endsWith('.html') && path.includes('.')) {
                     return context.notFound();
                 }
 
                 try {
                     path = join(path.slice(0, -5), 'index.html');
-                    stat = await Deno.stat(path);
+                    stat = await fsStat(path);
                 } catch (error) {
-                    if (error instanceof Deno.errors.NotFound) {
+                    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
                         if (options.spa) {
                             try {
                                 path = join(options.path, 'index.html');
-                                stat = await Deno.stat(path);
+                                stat = await fsStat(path);
                             } catch (error) {
-                                if (error instanceof Deno.errors.NotFound) {
+                                if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
                                     return context.notFound();
                                 } else {
                                     throw error;

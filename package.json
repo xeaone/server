@@ -3,9 +3,31 @@
     "name": "@xeaone/server",
     "type": "module",
     "version": "5.4.1",
-    "description": "X-Server Deno server module with built in middleware.",
-    "main": "src/mod.ts",
-    "module": "src/mod.ts",
+    "description": "X-Server Node.js server module with built in middleware.",
+    "main": "dist/mod.js",
+    "module": "dist/mod.js",
+    "types": "dist/mod.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/mod.d.ts",
+            "import": "./dist/mod.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "dev": "node watch examples/server.ts",
+        "test": "node --test dev/test.ts",
+        "release": "node dev/deploy.ts"
+    },
+    "engines": {
+        "node": ">=18"
+    },
+    "dependencies": {},
+    "devDependencies": {
+        "@types/node": "^22.10.2",
+        "tsx": "^4.19.2",
+        "typescript": "^5.7.2"
+    },
     "directories": {
         "src": "src",
         "example": "examples"
@@ -15,7 +37,8 @@
         "url": "git+https://github.com/xeaone/server.git"
     },
     "keywords": [
-        "deno",
+        "node",
+        "nodejs",
         "server"
     ],
     "author": "Alexander Elias",

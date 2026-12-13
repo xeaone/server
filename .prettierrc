@@ -1,0 +1,11 @@
+{
+    "singleQuote": true,
+    "semi": true,
+    "tabWidth": 4,
+    "useTabs": false,
+    "arrowParens": "always",
+    "singleAttributePerLine": true,
+    "bracketSameLine": false,
+    "trailingComma": "none",
+    "printWidth": 110
+}
