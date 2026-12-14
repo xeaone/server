@@ -1,4 +1,4 @@
-import { File, Handler, Normalize, Payload, Router, Server, Session } from '../src/mod.ts';
+import { File, Handler, Normalize, Payload, Router, Server, Session } from '../src/index.ts';
 
 import { randomBytes } from 'node:crypto';
 
@@ -59,7 +59,7 @@ router.post('/sign-in', async (context) => {
     const { username, password } = context.tool.payload.data;
     if (!users.has(`${username}${password}`)) return context.forbidden('credentials not valid');
     const created = Date.now();
-    const expires = Date.now() + 3.6e+6;
+    const expires = Date.now() + 3.6e6;
     const id = crypto.randomUUID();
     const session = { id, expires, created };
     sessions.set(id, session);

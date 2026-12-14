@@ -4,13 +4,13 @@
     "type": "module",
     "version": "5.4.1",
     "description": "X-Server Node.js server module with built in middleware.",
-    "main": "dist/mod.js",
-    "module": "dist/mod.js",
-    "types": "dist/mod.d.ts",
+    "main": "dist/index.js",
+    "module": "dist/index.js",
+    "types": "dist/index.d.ts",
     "exports": {
         ".": {
-            "types": "./dist/mod.d.ts",
-            "import": "./dist/mod.js"
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
         }
     },
     "scripts": {

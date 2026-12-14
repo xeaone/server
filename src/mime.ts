@@ -1,6 +1,6 @@
 import { extname } from 'node:path';
 
-export const mimeTypes: Record<string, string> = {
+export const mimeTypes = {
     '123': 'application/vnd.lotus-1-2-3',
     '3dml': 'text/vnd.in3d.3dml',
     '3ds': 'image/x-3ds',
@@ -75,8 +75,8 @@ export const mimeTypes: Record<string, string> = {
     xul: 'application/vnd.mozilla.xul+xml',
     xls: 'application/vnd.ms-excel',
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    zip: 'application/zip',
-};
+    zip: 'application/zip'
+} as const;
 
 export function contentType(value: string): string {
     const normalized = value.trim().toLowerCase();

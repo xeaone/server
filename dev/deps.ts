@@ -1,1 +1,1 @@
-export { Handler, Payload, Router, Server } from '../src/mod.ts';
+export { Handler, Payload, Router, Server } from '../src/index.ts';
