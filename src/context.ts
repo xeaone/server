@@ -1,4 +1,4 @@
-import { calculate, ifNoneMatch, media, STATUS_CODE } from './deps.ts';
+import { calculate, ifNoneMatch, media } from './deps.ts';
 import type { Body, Head, Method, Code } from './types.ts';
 
 import { Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
@@ -11,9 +11,12 @@ export default class Context {
     #head: Head;
     #method: Method;
     #instance: Http2Server;
-    // #message?: string;
     #request: Http2ServerRequest;
     #response: Http2ServerResponse;
+
+    // headers: Headers;
+    // codes = STATUS_CODE;
+    tool: Record<string, any> = {};
 
     /** request url */
     get url(): URL {
@@ -29,6 +32,11 @@ export default class Context {
         return this.#method;
     }
 
+    /** Http2Server */
+    get instance() {
+        return this.#instance;
+    }
+
     /** Http2ServerRequest */
     get request() {
         return this.#request;
@@ -39,30 +47,7 @@ export default class Context {
         return this.#response;
     }
 
-    // headers: Headers;
-    codes = STATUS_CODE;
-    tool: Record<string, any> = {};
-
-    redirect = Response.redirect;
-
     constructor(request: Http2ServerRequest, response: Http2ServerResponse, instance: Http2Server) {
-        // this.headers = new Headers();
-
-        // this.#message;
-
-        // const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
-        // const body = hasBody ? Readable.toWeb(request) as ReadableStream : null;
-        // const r = new Request(request.url, {
-        //     method: request.method,
-        //     headers: request.headers as Record<string, string>,
-        //     body,
-        //     ...(hasBody && { duplex: 'half' })
-        // });
-
-        // const r = new Request(Readable.toWeb(request));
-
-        // this.#response = new Response(response);
-
         this.#head = {};
         this.#code = 200;
         this.#request = request;
@@ -288,6 +273,11 @@ export default class Context {
         const enumerable = true;
         const property = { enumerable, value };
         Object.defineProperty(this.tool, name, property);
+    }
+
+    redirect(url: string) {
+        this.#response.writeHead(302, { Location: url });
+        this.#response.end();
     }
 
     code(code: Code): this {

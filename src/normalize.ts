@@ -1,5 +1,5 @@
 import type Context from './context.ts';
-import { Plugin } from './plugin.ts';
+import type { Handle } from './types.ts';
 
 /**
  * ## Normalize URL
@@ -9,21 +9,16 @@ import { Plugin } from './plugin.ts';
  * - redirect `https = false`
  */
 
-export default class Normalize extends Plugin {
-    #www = false;
-    #https = false;
+interface Options {
+    www?: boolean;
+    https?: boolean;
+}
 
-    www(data: boolean): this {
-        this.#www = data;
-        return this;
-    }
+export default function Normalize(options?: Options): Handle {
+    const www = options?.www ?? false;
+    const https = options?.https ?? false;
 
-    https(data: boolean): this {
-        this.#https = data;
-        return this;
-    }
-
-    handle(context: Context): Response | void {
+    return function Handle(context: Context): void | Promise<void> {
         let redirect = false;
 
         const { url } = context;
@@ -52,12 +47,12 @@ export default class Normalize extends Plugin {
 
         path = '/' + path;
 
-        if (this.#https && url.protocol === 'http:') {
+        if (https && url.protocol === 'http:') {
             redirect = true;
             url.protocol = 'https';
         }
 
-        if (this.#www && url.hostname.startsWith('www.')) {
+        if (www && url.hostname.startsWith('www.')) {
             redirect = true;
             url.hostname = url.hostname.slice(4);
         }
@@ -68,7 +63,8 @@ export default class Normalize extends Plugin {
         }
 
         if (redirect) {
-            return Response.redirect(url.href, 301);
+            context.response.writeHead(301, { Location: url.href });
+            context.response.end();
         }
-    }
+    };
 }

@@ -1,5 +1,5 @@
 import type Context from './context.ts';
-import { Plugin } from './plugin.ts';
+import type { Handle } from './types.ts';
 
 /**
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
@@ -12,20 +12,21 @@ type ForwardedData = {
     proto: Array<string>;
 };
 
-export default class Forwarded extends Plugin {
-    setup(context: Context): void {
-        const data: ForwardedData = {
-            by: [],
-            for: [],
-            host: [],
-            proto: [],
-        };
+export default function Forwarded(): Handle {
+    const data: ForwardedData = {
+        by: [],
+        for: [],
+        host: [],
+        proto: []
+    };
 
+    return function Handle(context: Context): void {
         context.set('forwarded', { data });
-    }
 
-    handle(context: Context): void {
-        const forwarded = context.request.headers.get('forwarded') ?? context.request.headers.get('Forwarded') ?? '';
+        const forwardedHeader = context.request.headers['forwarded'] ?? context.request.headers['Forwarded'];
+        const forwarded = Array.isArray(forwardedHeader)
+            ? forwardedHeader.join(', ')
+            : (forwardedHeader ?? '');
 
         const parts = forwarded.toLowerCase().split(';');
 
@@ -35,17 +36,13 @@ export default class Forwarded extends Plugin {
             for (const item of items) {
                 const [name, itemValue] = item.split('=');
 
-                if (
-                    name !== 'by' &&
-                    name !== 'for' &&
-                    name !== 'host' &&
-                    name !== 'proto'
-                ) continue;
+                if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
 
-                const value = itemValue.startsWith('"') && itemValue.endsWith('"') ? itemValue.slice(1, -1) : itemValue;
+                const value =
+                    itemValue.startsWith('"') && itemValue.endsWith('"') ? itemValue.slice(1, -1) : itemValue;
 
                 context.tool.forwarded.data[name].push(value);
             }
         }
-    }
+    };
 }

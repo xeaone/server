@@ -1,6 +1,7 @@
 import Context from './context.ts';
 import { createServer } from 'node:http2';
 import type { AddressInfo } from 'node:net';
+import { Handle, Handler, Methods } from './types.ts';
 
 // async function nodeRequest(request: Http2ServerRequest): Promise<Request> {
 //     const protocol = request.headers[':scheme'] ?? 'http';
@@ -36,39 +37,10 @@ import type { AddressInfo } from 'node:net';
 //     }
 // }
 
-export type Methods =
-    | 'CONNECT'
-    | 'DELETE'
-    | 'GET'
-    | 'HEAD'
-    | 'OPTIONS'
-    | 'PATCH'
-    | 'POST'
-    | 'PUT'
-    | 'TRACE'
-    | 'connect'
-    | 'delete'
-    | 'get'
-    | 'head'
-    | 'options'
-    | 'patch'
-    | 'post'
-    | 'put'
-    | 'trace'
-    | '*';
-
-export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
-
-export interface Handler {
-    handle: Handle;
-    method: Methods;
-    pattern: URLPattern;
-}
-
-const Server = (options: { port?: number; hostname?: string; signal?: AbortSignal }) => {
+const Server = (options?: { port?: number; hostname?: string }) => {
     const handlers: Handler[] = [];
-    const port = options.port ?? 0;
-    const hostname = options.hostname ?? '0.0.0.0';
+    const port = options?.port ?? 0;
+    const hostname = options?.hostname ?? '0.0.0.0';
 
     const instance = createServer(async (request, response) => {
         try {
@@ -107,11 +79,6 @@ const Server = (options: { port?: number; hostname?: string; signal?: AbortSigna
         }
     });
 
-    // if (options.signal) {
-    //     options.signal.addEventListener('abort', () => httpServer.close(), { once: true });
-    // }
-
-    // https://developer.mozilla.org/en-US/docs/Web/API/URLPattern/URLPattern
     return {
         instance,
         add(method: Methods, pattern: URLPatternInput, handle: Handle): void {

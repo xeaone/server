@@ -1,8 +1,8 @@
 import type Context from './context.ts';
-import { Plugin } from './plugin.ts';
+import type { Handle } from './types.ts';
 
-export default class Cors extends Plugin<string> {
-    handle(context: Context, origin: string): void {
-        context.headers.append('Access-Control-Allow-Origin', origin);
-    }
+export default function Cors(origin: string): Handle {
+    return function Handle(context: Context) {
+        context.response.setHeader('Access-Control-Allow-Origin', origin);
+    };
 }

@@ -1,4 +1,4 @@
-import { File, Handler, Normalize, Payload, Router, Server, Session } from '../src/index.ts';
+import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
 
 import { randomBytes } from 'node:crypto';
 
@@ -8,38 +8,36 @@ const signature = randomBytes(64).toString('base64url');
 const users: Map<string, Record<string, number | string>> = new Map();
 const sessions: Map<string, Record<string, number | string>> = new Map();
 
-const file = new File();
-const router = new Router();
-const payload = new Payload();
-const session = new Session();
-const handler = new Handler();
-const normalize = new Normalize();
+const file = File({ spa: true, path: './examples/public' });
 
-file.spa(true);
-file.get('/*', true);
-file.path('./examples/public');
+const payload = Payload();
 
-payload.post('/*', true);
-normalize.any('/*', true);
-
-session.secret(secret);
-session.signature(signature);
-
-session.validate((context) => {
-    const { id } = context.tool.session.data;
-    if (!sessions.has(id)) return context.unauthorized();
+const session = Session({
+    secret,
+    signature,
+    validate(context) {
+        const { id } = context.tool.session.data;
+        if (!sessions.has(id)) return context.unauthorized();
+    }
 });
 
-session.any('/*', true);
-session.get('/*', false);
-session.post('/sign-up', false);
-session.post('/sign-in', false);
+const normalize = Normalize();
 
-router.get('/error', () => {
-    throw new Error('error');
-});
+const server = Server();
 
-router.post('/sign-up', (context) => {
+// payload.post('/*', true);
+// normalize.any('/*', true);
+
+// session.any('/*', true);
+// session.get('/*', false);
+// session.post('/sign-up', false);
+// session.post('/sign-in', false);
+
+server.use(normalize);
+server.use(payload);
+server.use(session);
+
+server.post('/sign-up', (context) => {
     const { username, password } = context.tool.payload.data;
     if (!username) return context.badRequest('username required');
     if (!password) return context.badRequest('password required');
@@ -48,14 +46,14 @@ router.post('/sign-up', (context) => {
     return context.ok('signed up');
 });
 
-router.post('/sign-out', async (context) => {
+server.post('/sign-out', async (context) => {
     const { id } = context.tool.session.data;
     sessions.delete(id);
     await context.tool.session.destroy();
     return context.ok('signed out');
 });
 
-router.post('/sign-in', async (context) => {
+server.post('/sign-in', async (context) => {
     const { username, password } = context.tool.payload.data;
     if (!users.has(`${username}${password}`)) return context.forbidden('credentials not valid');
     const created = Date.now();
@@ -67,12 +65,10 @@ router.post('/sign-in', async (context) => {
     return context.ok('signed in');
 });
 
-handler.add(normalize);
-handler.add(payload);
-handler.add(session);
-handler.add(router);
-handler.add(file);
+server.get('/error', () => {
+    throw new Error('error');
+});
 
-Server((request) => handler.handle(request));
+server.get('*', file);
 
 // console.log(`listening: ${port}`);
