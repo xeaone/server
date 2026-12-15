@@ -1,11 +1,4 @@
 import { createHash } from 'node:crypto';
-import { contentType } from './mime.ts';
-
-export const media = {
-    contentType(value: string): string {
-        return contentType(value);
-    }
-};
 
 export const calculate = async (data: unknown): Promise<string | undefined> => {
     let bytes: Uint8Array;

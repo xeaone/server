@@ -44,10 +44,11 @@ server.post('/sign-up', (context) => {
 
 server.post('/sign-out', async (context) => {
     // const { id } = context.tool.session.data;
-    const { id } = session.read(context);
-
-    sessions.delete(id);
-    await context.tool.session.destroy();
+    // const { id } = session.read(context);
+    // sessions.delete(id);
+    context.session.destroy();
+    session.destroy(context);
+    // await context.tool.session.destroy();
     return context.ok('signed out');
 });
 

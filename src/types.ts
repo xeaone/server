@@ -37,7 +37,9 @@ export type Head = Record<string, string>;
 export type Body =
     | null
     | Blob
+    | number
     | string
+    | boolean
     | undefined
     | Array<any>
     | ArrayBuffer

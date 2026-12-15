@@ -14,7 +14,6 @@
         }
     },
     "scripts": {
-        "build": "tsc -p tsconfig.json",
         "dev": "node watch examples/server.ts",
         "test": "node --test dev/test.ts",
         "release": "node dev/deploy.ts"
@@ -22,11 +21,9 @@
     "engines": {
         "node": ">=18"
     },
-    "dependencies": {},
     "devDependencies": {
-        "@types/node": "^22.10.2",
-        "tsx": "^4.19.2",
-        "typescript": "^5.7.2"
+        "@types/node": "^26.6.12",
+        "typescript": "^7.0.2"
     },
     "directories": {
         "src": "src",

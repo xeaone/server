@@ -1,33 +1,39 @@
-import { calculate, ifNoneMatch, media } from './deps.ts';
+import media from './media.ts';
+// import { calculate, ifNoneMatch } from './tools.ts';
 import type { Body, Head, Method, Code } from './types.ts';
 
 import { Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
-export interface Tools extends Record<string, any> {}
+// export interface Tools extends Record<string, any> {}
 
 export default class Context {
     #url: URL;
-    #code: Code;
-    #body: Body;
-    #head: Head;
     #method: Method;
     #instance: Http2Server;
     #request: Http2ServerRequest;
     #response: Http2ServerResponse;
 
-    #tool: Partial<Tools> = new Proxy({}, {
-        set: (target, property, value) => {
-            if (!Object.hasOwn(target, property)) {
-                Object.defineProperty(target, property, { enumerable: true, value });
-            }
-            return true;
-        }
-    });
-    context: any;
+    // #tool: Partial<Tools> = new Proxy(
+    //     {},
+    //     {
+    //         set: (target, property, value) => {
+    //             if (!Object.hasOwn(target, property)) {
+    //                 Object.defineProperty(target, property, { enumerable: true, value });
+    //             }
+    //             return true;
+    //         }
+    //     }
+    // );
+    // context: any;
 
-    get tool() {
-        return this.#tool as Tools;
+    // get tool() {
+    //     return this.#tool as Tools;
+    // }
+
+    define(name: string, value: unknown) {
+        // if (name in this) throw new Error(`${name} is already registered`);
+        Object.defineProperty(this, name, { enumerable: true, configurable: false, value });
     }
 
     // get<K extends keyof Tools>(name: K): Tools[K];
@@ -71,8 +77,6 @@ export default class Context {
     }
 
     constructor(request: Http2ServerRequest, response: Http2ServerResponse, instance: Http2Server) {
-        this.#head = {};
-        this.#code = 200;
         this.#request = request;
         this.#response = response;
         this.#instance = instance;
@@ -276,98 +280,89 @@ export default class Context {
         return this.end(511, body, head);
     }
 
-    redirect(url: string) {
+    redirect(url: string): this {
         this.#response.writeHead(302, { Location: url });
         this.#response.end();
+        return this;
     }
 
     code(code: Code): this {
-        this.#code = code;
+        this.#response.statusCode = code;
         return this;
     }
 
     head(head: Head): this {
-        Object.assign(this.#head, head);
-        return this;
-    }
-
-    body(body: Body): this {
-        this.#body = body;
+        Object.entries(head).forEach(([name, value]) => {
+            if (value) {
+                this.#response.setHeader(name, value);
+            } else {
+                this.#response.removeHeader(name);
+            }
+        });
         return this;
     }
 
     async end(code?: Code, body?: Body, head?: Head): Promise<void> {
-        this.#code = code === undefined ? this.#code : code;
-        this.#body = body === undefined ? this.#body : body;
+        if (code) {
+            this.#response.statusCode = code;
+        } else {
+            code = this.#response.statusCode;
+        }
 
-        if (head) Object.assign(this.#head, head);
+        if (head) {
+            Object.entries(head).forEach(([name, value]) => {
+                if (value) {
+                    this.#response.setHeader(name, value);
+                } else {
+                    this.#response.removeHeader(name);
+                }
+            });
+        }
 
-        // if (
-        //     !this.#head['etag'] &&
-        //     (typeof this.#body === 'string' || this.#body instanceof Uint8Array)
-        //     // || (this.#body && this.#body.mtime && 'size' in this.#body.size))
-        // ) {
-        //     const etag = await calculate(this.#body);
+        // const etagHeader = this.#response.getHeader('etag');
+        // if (etagHeader) {
+        //     const etag = await calculate(body);
         //     if (etag) {
-        //         this.#head['etag'] = etag;
+        //         this.#response.setHeader('etag', etag);
         //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
         //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-        //             this.#body = null;
-        //             this.#code = 304;
+        //             code = 304;
+        //             body = undefined;
+        //             this.#response.statusCode = code;
         //         }
         //     }
         // }
 
-        if (this.#head['etag']) {
-            const etag = await calculate(this.#body);
-            if (etag) {
-                this.#head['etag'] = etag;
-                const ifNoneMatchValue = this.#request.headers['if-none-match'];
-                if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-                    this.#body = null;
-                    this.#code = 304;
-                }
-            }
-        }
-
         // https://fetch.spec.whatwg.org/#statuses
-        // status codes that require null body
+        // status codes that require no body
         if (
-            this.#code === 101 ||
-            this.#code === 103 ||
-            this.#code === 204 ||
-            this.#code === 205 ||
-            this.#code === 304
+            code !== 101 &&
+            code !== 103 &&
+            code !== 204 &&
+            code !== 205 &&
+            code !== 304 &&
+            // body !== null &&
+            body !== undefined
         ) {
-            this.#response.writeHead(this.#code, this.#head);
-        } else if (this.#body === null || this.#body === undefined) {
-            this.#response.writeHead(this.#code, this.#head);
-        } else if (this.#body instanceof ReadableStream) {
-            this.#response.writeHead(this.#code, this.#head);
-            await pipeline(this.#body, this.#response);
-        } else if (typeof this.#body === 'string') {
-            this.#response.writeHead(this.#code, this.#head);
-            this.#response.write(this.#body);
-        } else if (this.#body instanceof Blob) {
-            this.#head['content-type'] = this.#body.type;
-            this.#response.writeHead(this.#code, this.#head);
-            await pipeline(this.#body.stream(), this.#response);
-        } else if (ArrayBuffer.isView(this.#body)) {
-            const bytes = new Uint8Array(this.#body.buffer, this.#body.byteOffset, this.#body.byteLength);
-            this.#response.writeHead(this.#code, this.#head);
-            this.#response.write(bytes);
-        } else if (this.#body instanceof ArrayBuffer) {
-            const bytes = new Uint8Array(this.#body);
-            this.#response.writeHead(this.#code, this.#head);
-            this.#response.write(bytes);
-        } else if (this.#body?.constructor === Object || this.#body instanceof Array) {
-            this.#head['content-type'] = media.contentType('json');
-            this.#response.writeHead(this.#code, this.#head);
-            const body = JSON.stringify(this.#body);
-            this.#response.write(body);
-        } else {
-            this.#response.writeHead(this.#code, this.#head);
-            this.#response.write(`${this.#body}`);
+            if (body instanceof ReadableStream) {
+                await pipeline(body, this.#response);
+            } else if (body instanceof Blob) {
+                this.#response.setHeader('content-type', body.type);
+                await pipeline(body.stream(), this.#response);
+            } else if (ArrayBuffer.isView(body)) {
+                const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+                this.#response.write(bytes);
+            } else if (body instanceof ArrayBuffer) {
+                const bytes = new Uint8Array(body);
+                this.#response.write(bytes);
+            } else if (typeof body === 'string') {
+                this.#response.write(body);
+            } else if (typeof body === 'object') {
+                this.#response.setHeader('content-type', media('json'));
+                this.#response.write(JSON.stringify(body));
+            } else {
+                this.#response.write(`${body}`);
+            }
         }
 
         this.#response.end();
@@ -377,7 +372,6 @@ export default class Context {
      * @description A template tag for returning an html Response.
      * @param strings
      * @param variables
-     * @returns Response
      */
     html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
         let body = '';
@@ -388,6 +382,6 @@ export default class Context {
             body += variables[index] ?? '';
         }
 
-        return this.end(this.#code, body, { 'content-type': media.contentType('html') });
+        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
     }
 }

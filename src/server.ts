@@ -47,56 +47,58 @@ const Server = (options?: { port?: number; hostname?: string }) => {
 
     return {
         instance,
-        add(method: Methods, pattern: URLPatternInput, handle: Handle): void {
-            handlers.push({
-                handle,
-                method: method || '*',
-                pattern: new URLPattern(pattern, { ignoreCase: true })
-            });
+        add(method: Methods, pattern: URLPatternInput, handles: Handle[]): void {
+            for (const handle of handles) {
+                handlers.push({
+                    handle,
+                    method: method,
+                    pattern: new URLPattern(pattern, { ignoreCase: true })
+                });
+            }
         },
         /** handle for any method or any url pattern  */
-        use(handle: Handle): void {
-            this.add('*', '*', handle);
+        use(...handles: Handle[]): void {
+            this.add('*', '*', handles);
         },
         /** http method based handlers */
-        get(pattern: URLPatternInput, handle: Handle) {
-            this.add('get', pattern, handle);
+        get(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('get', pattern, handles);
             return this;
         },
-        post(pattern: URLPatternInput, handle: Handle) {
-            this.add('post', pattern, handle);
+        post(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('post', pattern, handles);
             return this;
         },
-        put(pattern: URLPatternInput, handle: Handle) {
-            this.add('put', pattern, handle);
+        put(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('put', pattern, handles);
             return this;
         },
-        connect(pattern: URLPatternInput, handle: Handle) {
-            this.add('connect', pattern, handle);
+        connect(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('connect', pattern, handles);
             return this;
         },
-        delete(pattern: URLPatternInput, handle: Handle) {
-            this.add('delete', pattern, handle);
+        delete(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('delete', pattern, handles);
             return this;
         },
-        head(pattern: URLPatternInput, handle: Handle) {
-            this.add('head', pattern, handle);
+        head(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('head', pattern, handles);
             return this;
         },
-        options(pattern: URLPatternInput, handle: Handle) {
-            this.add('options', pattern, handle);
+        options(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('options', pattern, handles);
             return this;
         },
-        patch(pattern: URLPatternInput, handle: Handle) {
-            this.add('patch', pattern, handle);
+        patch(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('patch', pattern, handles);
             return this;
         },
-        trace(pattern: URLPatternInput, handle: Handle) {
-            this.add('trace', pattern, handle);
+        trace(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('trace', pattern, handles);
             return this;
         },
-        any(pattern: URLPatternInput, handle: Handle) {
-            this.add('*', pattern, handle);
+        any(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('*', pattern, handles);
             return this;
         },
         /** server controls */

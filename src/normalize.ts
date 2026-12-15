@@ -33,7 +33,7 @@ export default function Normalize(options?: Options) {
         }
 
         if (path.includes('//')) {
-            path = path.replace('//', '/');
+            path = path.replace(/\/+/g, '/');
         }
 
         if (path.startsWith('/')) {
