@@ -1,6 +1,5 @@
 import { decodeBase64Url, encodeBase64Url } from './deps.ts';
 import type Context from './context.ts';
-import type { Handle } from './types.ts';
 
 /*
     Base64 URL: https://www.ietf.org/rfc/rfc4648.txt
@@ -228,7 +227,7 @@ const destroy = (name: string, secure: boolean, httpOnly: boolean, sameSite: Sam
     return cookie;
 };
 
-export default function Session(options: Options): Handle {
+export default function Session(options: Options) {
     if (!options) throw new Error('Session - options required');
 
     const {
@@ -252,6 +251,7 @@ export default function Session(options: Options): Handle {
         unauthorized: onUnauthorized
     } = options;
 
+    /** find cookie */
     const pattern = new RegExp(`(^|; )(${name}=(.*?))(;|$)`);
 
     const forbidden = onForbidden ?? ((context: Context) => context.forbidden());
@@ -264,10 +264,31 @@ export default function Session(options: Options): Handle {
     if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
     if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
 
-    return async function Handle(context: Context): Promise<void> {
-        context.set('session', {
-            data: null,
-            create: async (data: string | Record<string, unknown>) => {
+    return Object.assign(
+        async (context: Context): Promise<void> => {
+            context.set('session', {});
+
+            const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
+            if (!cookie) return unauthorized(context);
+
+            const [encrypted, stamped, signed] = cookie.split('|');
+            if (!encrypted || !stamped || !signed) return unauthorized(context);
+
+            const unsigned = await unsign(encrypted, stamped, signed, signature);
+            if (!unsigned) return unauthorized(context);
+
+            const unstamped = unstamp(stamped);
+            if (!unstamped) return unauthorized(context);
+
+            const decrypted = await decrypt(encrypted, secret, salt, vector, iterations);
+            if (!decrypted) return unauthorized(context);
+
+            context.tool.session.data = decrypted;
+
+            await validate(context, decrypted);
+        },
+        {
+            create: async (context: Context, data: string | Record<string, unknown>) => {
                 const cookie = await create(
                     data,
                     name,
@@ -285,31 +306,15 @@ export default function Session(options: Options): Handle {
 
                 context.response.setHeader('set-cookie', cookie);
             },
-            destroy: () => {
+            destroy: (context: Context) => {
                 const cookie = destroy(name, secure, httpOnly, sameSite);
                 context.response.setHeader('set-cookie', cookie);
+            },
+            read: (context: Context) => {
+                return context.tool.session.data;
             }
-        });
-
-        const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
-        if (!cookie) return unauthorized(context);
-
-        const [encrypted, stamped, signed] = cookie.split('|');
-        if (!encrypted || !stamped || !signed) return unauthorized(context);
-
-        const unsigned = await unsign(encrypted, stamped, signed, signature);
-        if (!unsigned) return unauthorized(context);
-
-        const unstamped = unstamp(stamped);
-        if (!unstamped) return unauthorized(context);
-
-        const decrypted = await decrypt(encrypted, secret, salt, vector, iterations);
-        if (!decrypted) return unauthorized(context);
-
-        context.tool.session.data = decrypted;
-
-        await validate(context, decrypted);
-    };
+        }
+    );
 }
 
 // const secret = 'secret';

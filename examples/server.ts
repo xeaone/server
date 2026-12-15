@@ -1,27 +1,23 @@
-import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
-
 import { randomBytes } from 'node:crypto';
 
-const secret = randomBytes(64).toString('base64url');
-const signature = randomBytes(64).toString('base64url');
+import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
 
 const users: Map<string, Record<string, number | string>> = new Map();
 const sessions: Map<string, Record<string, number | string>> = new Map();
 
-const file = File({ spa: true, path: './examples/public' });
-
+const normalize = Normalize();
 const payload = Payload();
 
+const file = File({ spa: true, path: './examples/public' });
+
 const session = Session({
-    secret,
-    signature,
+    secret: randomBytes(64).toString('base64url'),
+    signature: randomBytes(64).toString('base64url'),
     validate(context) {
         const { id } = context.tool.session.data;
         if (!sessions.has(id)) return context.unauthorized();
     }
 });
-
-const normalize = Normalize();
 
 const server = Server();
 
@@ -47,7 +43,9 @@ server.post('/sign-up', (context) => {
 });
 
 server.post('/sign-out', async (context) => {
-    const { id } = context.tool.session.data;
+    // const { id } = context.tool.session.data;
+    const { id } = session.read(context);
+
     sessions.delete(id);
     await context.tool.session.destroy();
     return context.ok('signed out');
@@ -59,9 +57,10 @@ server.post('/sign-in', async (context) => {
     const created = Date.now();
     const expires = Date.now() + 3.6e6;
     const id = crypto.randomUUID();
-    const session = { id, expires, created };
-    sessions.set(id, session);
-    await context.tool.session.create(session);
+    const data = { id, expires, created };
+    sessions.set(id, data);
+    // await context.tool.session.create(session);
+    await session.create(context, data);
     return context.ok('signed in');
 });
 

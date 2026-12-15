@@ -1,5 +1,4 @@
 import type Context from './context.ts';
-import type { Handle } from './types.ts';
 
 /**
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
@@ -12,37 +11,43 @@ type ForwardedData = {
     proto: Array<string>;
 };
 
-export default function Forwarded(): Handle {
-    const data: ForwardedData = {
-        by: [],
-        for: [],
-        host: [],
-        proto: []
-    };
+export default function Forwarded() {
+    return Object.assign(
+        (context: Context): void => {
+            context.set('forwarded', {});
+            const f = context.get('forwarded');
 
-    return function Handle(context: Context): void {
-        context.set('forwarded', { data });
+            const forwarded = context.request.headers['forwarded'] ?? '';
+            const parts = forwarded.toLowerCase().split(';');
 
-        const forwardedHeader = context.request.headers['forwarded'] ?? context.request.headers['Forwarded'];
-        const forwarded = Array.isArray(forwardedHeader)
-            ? forwardedHeader.join(', ')
-            : (forwardedHeader ?? '');
+            const data: ForwardedData = {
+                by: [],
+                for: [],
+                host: [],
+                proto: []
+            };
 
-        const parts = forwarded.toLowerCase().split(';');
+            for (const part of parts) {
+                const items = part.split(', ');
 
-        for (const part of parts) {
-            const items = part.split(', ');
+                for (const item of items) {
+                    const [name, itemValue] = item.split('=');
 
-            for (const item of items) {
-                const [name, itemValue] = item.split('=');
+                    if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
 
-                if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
+                    const value =
+                        itemValue.startsWith('"') && itemValue.endsWith('"')
+                            ? itemValue.slice(1, -1)
+                            : itemValue;
 
-                const value =
-                    itemValue.startsWith('"') && itemValue.endsWith('"') ? itemValue.slice(1, -1) : itemValue;
-
-                context.tool.forwarded.data[name].push(value);
+                    data[name].push(value);
+                }
             }
+
+            context.tool.forwarded.data = data;
+        },
+        {
+            read: (context: Context) => context.tool.forwarded.data
         }
-    };
+    );
 }

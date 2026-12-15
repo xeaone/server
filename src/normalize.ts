@@ -1,5 +1,4 @@
 import type Context from './context.ts';
-import type { Handle } from './types.ts';
 
 /**
  * ## Normalize URL
@@ -14,11 +13,11 @@ interface Options {
     https?: boolean;
 }
 
-export default function Normalize(options?: Options): Handle {
+export default function Normalize(options?: Options) {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
 
-    return function Handle(context: Context): void | Promise<void> {
+    return (context: Context): void | Promise<void> => {
         let redirect = false;
 
         const { url } = context;

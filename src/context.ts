@@ -264,7 +264,8 @@ export default class Context {
     //     return this;
     // }
 
-    get(name: string): Record<string, any> {
+    // get(name: string): Record<string, any> {
+    get(name: string) {
         return this.tool[name];
     }
 
