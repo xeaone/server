@@ -19,6 +19,14 @@ const day = hour * 24;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+declare module './context.ts' {
+    interface Tools {
+        session: {
+            data: any;
+        };
+    }
+}
+
 interface Options {
     secret: string;
     signature: string;
@@ -266,7 +274,8 @@ export default function Session(options: Options) {
 
     return Object.assign(
         async (context: Context): Promise<void> => {
-            context.set('session', {});
+            // context.set('session', {});
+            context.tool.session = { data: null };
 
             const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
             if (!cookie) return unauthorized(context);

@@ -3,40 +3,6 @@ import { createServer } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import { Handle, Handler, Methods } from './types.ts';
 
-// async function nodeRequest(request: Http2ServerRequest): Promise<Request> {
-//     const protocol = request.headers[':scheme'] ?? 'http';
-//     const host = request.headers[':authority'] ?? request.headers.host ?? 'localhost';
-//     const url = `${protocol}://${host}${request.url ?? '/'}`;
-//     const method = request.method ?? 'GET';
-//     const headers = new Headers();
-//     for (const [name, value] of Object.entries(request.headers)) {
-//         if (name.startsWith(':')) continue;
-//         if (Array.isArray(value)) for (const item of value) headers.append(name, item);
-//         else if (value !== undefined) headers.set(name, value);
-//     }
-//     if (!headers.has('host')) headers.set('host', host);
-//     const chunks: Buffer[] = [];
-//     for await (const chunk of request) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-//     const body = method === 'GET' || method === 'HEAD' ? undefined : Buffer.concat(chunks);
-//     return new Request(url, { method, headers, body: body ? new Uint8Array(body) : undefined });
-// }
-
-// async function sendResponse(response: Http2ServerResponse, result: Response): Promise<void> {
-//     response.statusCode = result.status;
-//     result.headers.forEach((value, name) => response.setHeader(name, value));
-//     const cookies =
-//         typeof (result.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie === 'function'
-//             ? (result.headers as Headers & { getSetCookie: () => string[] }).getSetCookie()
-//             : [];
-//     if (cookies.length) response.setHeader('set-cookie', cookies);
-//     if (result.body) {
-//         const bytes = new Uint8Array(await result.arrayBuffer());
-//         response.end(bytes);
-//     } else {
-//         response.end();
-//     }
-// }
-
 const Server = (options?: { port?: number; hostname?: string }) => {
     const handlers: Handler[] = [];
     const port = options?.port ?? 0;

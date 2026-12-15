@@ -1,5 +1,4 @@
 import type Context from './context.ts';
-import type { Handle } from './types.ts';
 
 /*
 https://infosec.mozilla.org/guidelines/web_security
@@ -29,7 +28,7 @@ type CrossOriginEmbedderPolicy = '' | 'unsafe-none' | 'require-corp' | 'credenti
 type CrossOriginResourcePolicy = '' | 'same-site' | 'same-origin' | 'cross-origin';
 type CrossOriginOpenerPolicy = '' | 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin';
 
-export default function Defenders(): Handle {
+export default function Defenders() {
     const settings = {
         contentSecurityPolicyDefaultSrc: `'self'`,
         contentSecurityPolicyBaseUri: '',
@@ -68,7 +67,7 @@ export default function Defenders(): Handle {
         xXssProtection: '1; mode=block'
     };
 
-    return function Handle(context: Context): void {
+    return (context: Context): void => {
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy
         if (
             settings.contentSecurityPolicyDefaultSrc ||

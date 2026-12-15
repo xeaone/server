@@ -4,6 +4,8 @@ import type { Body, Head, Method, Code } from './types.ts';
 import { Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
+export interface Tools extends Record<string, any> {}
+
 export default class Context {
     #url: URL;
     #code: Code;
@@ -14,9 +16,30 @@ export default class Context {
     #request: Http2ServerRequest;
     #response: Http2ServerResponse;
 
-    // headers: Headers;
-    // codes = STATUS_CODE;
-    tool: Record<string, any> = {};
+    #tool: Partial<Tools> = new Proxy({}, {
+        set: (target, property, value) => {
+            if (!Object.hasOwn(target, property)) {
+                Object.defineProperty(target, property, { enumerable: true, value });
+            }
+            return true;
+        }
+    });
+    context: any;
+
+    get tool() {
+        return this.#tool as Tools;
+    }
+
+    // get<K extends keyof Tools>(name: K): Tools[K];
+    // get<T>(name: string): T;
+    // get(name: string): unknown {
+    //     return this.#tool[name];
+    // }
+
+    // set(name: string, value: unknown): void {
+    //     if (name in this.#tool) return;
+    //     Object.defineProperty(this.#tool, name, { enumerable: true, value });
+    // }
 
     /** request url */
     get url(): URL {
@@ -251,29 +274,6 @@ export default class Context {
     }
     networkAuthenticationRequired(body?: Body, head?: Head): Promise<void> {
         return this.end(511, body, head);
-    }
-
-    // message(message: string): this {
-    //     this.#message = message;
-    //     return this;
-    // }
-
-    // status(status: Status): this {
-    //     this.#code = status;
-    //     this.#message = STATUS_TEXT[this.#code]
-    //     return this;
-    // }
-
-    // get(name: string): Record<string, any> {
-    get(name: string) {
-        return this.tool[name];
-    }
-
-    set(name: string, value: unknown): void {
-        if (name in this.tool) return;
-        const enumerable = true;
-        const property = { enumerable, value };
-        Object.defineProperty(this.tool, name, property);
     }
 
     redirect(url: string) {

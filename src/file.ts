@@ -1,8 +1,9 @@
-import { calculate, extname, ifNoneMatch, join, media } from './deps.ts';
 import { readFile, stat as fsStat } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import type { Stats } from 'node:fs';
+
+import { calculate, ifNoneMatch,  media } from './deps.ts';
 import type Context from './context.ts';
-import type { Handle } from './types.ts';
 
 interface Options {
     spa?: boolean;
@@ -43,7 +44,7 @@ const parseRangeHeader = function (rangeValue: string | null | undefined, fileSi
 //     return data?.split(/\s*,\s*/) ?? [];
 // };
 
-export default function File(options?: Options): Handle {
+export default function File(options?: Options) {
     const spa = options?.spa ?? false;
     const root = options?.path ?? '';
 
@@ -104,9 +105,7 @@ export default function File(options?: Options): Handle {
         return context.partialContent(data.subarray(start, start + contentLength));
     };
 
-    return async function (context: Context, use?: boolean): Promise<void> {
-        if (use === false) return;
-
+    return async (context: Context): Promise<void> => {
         if (!root) throw new Error('File - path required');
 
         let path = decodeURIComponent(context.url.pathname);

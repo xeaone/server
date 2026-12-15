@@ -4,28 +4,39 @@ import type Context from './context.ts';
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
  */
 
-type ForwardedData = {
-    by: Array<string>;
-    for: Array<string>;
-    host: Array<string>;
-    proto: Array<string>;
-};
+interface Forwarded {
+    data: {
+        by: Array<string>;
+        for: Array<string>;
+        host: Array<string>;
+        proto: Array<string>;
+    };
+}
+
+// declare module '@xeaone/server' {
+declare module './context.ts' {
+    interface Tools {
+        forwarded: Forwarded;
+    }
+}
 
 export default function Forwarded() {
     return Object.assign(
         (context: Context): void => {
-            context.set('forwarded', {});
-            const f = context.get('forwarded');
+
+            context.tool.forwarded = {
+                data: {
+                    by: [],
+                    for: [],
+                    host: [],
+                    proto: []
+                }
+            };
+
+            // context.set('forwarded', tool);
 
             const forwarded = context.request.headers['forwarded'] ?? '';
             const parts = forwarded.toLowerCase().split(';');
-
-            const data: ForwardedData = {
-                by: [],
-                for: [],
-                host: [],
-                proto: []
-            };
 
             for (const part of parts) {
                 const items = part.split(', ');
@@ -40,14 +51,14 @@ export default function Forwarded() {
                             ? itemValue.slice(1, -1)
                             : itemValue;
 
-                    data[name].push(value);
+                    context.tool.data[name].push(value);
                 }
             }
-
-            context.tool.forwarded.data = data;
         },
         {
-            read: (context: Context) => context.tool.forwarded.data
+            read: (context: Context) => {
+                return context.tool.forwarded.data;
+            }
         }
     );
 }

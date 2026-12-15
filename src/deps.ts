@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto';
-import { extname, join } from 'node:path';
 import { contentType } from './mime.ts';
-
-export { extname, join };
 
 export const media = {
     contentType(value: string): string {
@@ -37,4 +34,3 @@ export const encodeBase64Url = (data: Uint8Array | string): string => {
 export const decodeBase64Url = (value: string): Uint8Array => {
     return new Uint8Array(Buffer.from(value, 'base64url'));
 };
-

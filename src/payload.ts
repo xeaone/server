@@ -5,6 +5,12 @@ type Options = {
     parse?: 'json' | 'text' | 'blob' | 'arrayBuffer';
 };
 
+declare module './context.ts' {
+    interface Tools {
+        payload: any;
+    }
+}
+
 export default function Payload(options?: Options) {
     const parse = options?.parse ?? 'json';
 
@@ -23,25 +29,26 @@ export default function Payload(options?: Options) {
 
     return Object.assign(
         async (context: Context): Promise<void> => {
-            context.set('payload', {});
-            // try {
-            //     switch (parse) {
-            //         case 'json':
-            //             context.tool.payload.data = await json(context.request);
-            //             break;
-            //         case 'text':
-            //             context.tool.payload.data = await text(context.request);
-            //             break;
-            //         case 'blob':
-            //             context.tool.payload.data = await blob(context.request);
-            //             break;
-            //         case 'arrayBuffer':
-            //             context.tool.payload.data = await arrayBuffer(context.request);
-            //             break;
-            //     }
-            // } catch {
-            //     context.tool.payload.data = initial();
-            // }
+            // context.tool.payload = {  };
+            // context.set('payload', {});
+            try {
+                switch (parse) {
+                    case 'json':
+                        context.tool.payload = await json(context.request);
+                        break;
+                    case 'text':
+                        context.tool.payload = await text(context.request);
+                        break;
+                    case 'blob':
+                        context.tool.payload = await blob(context.request);
+                        break;
+                    case 'arrayBuffer':
+                        context.tool.payload = await arrayBuffer(context.request);
+                        break;
+                }
+            } catch {
+                context.tool.payload = null;
+            }
         },
         {
             json: (context: Context) => json(context.request),
