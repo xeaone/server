@@ -14,7 +14,7 @@
         }
     },
     "scripts": {
-        "dev": "node watch examples/server.ts",
+        "dev": "node --watch examples/server.ts",
         "test": "node --test dev/test.ts",
         "release": "node dev/deploy.ts"
     },

@@ -1,14 +1,35 @@
-import Context from './context.ts';
-import { createServer } from 'node:http2';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createSecureServer, createServer } from 'node:http2';
+import type { SecureServerOptions, ServerOptions } from 'node:http2';
 import type { AddressInfo } from 'node:net';
-import { Handle, Handler, Methods } from './types.ts';
 
-const Server = (options?: { port?: number; hostname?: string }) => {
+import Context from './context.ts';
+import type { Handle, Handler, Methods } from './types.ts';
+
+const Server = (
+    options: {
+        port?: number;
+        secure?: boolean;
+        hostname?: string;
+        key?: string;
+        cert?: string;
+    } & SecureServerOptions &
+        ServerOptions = {}
+) => {
     const handlers: Handler[] = [];
     const port = options?.port ?? 0;
+    const secure = options?.secure ?? true;
     const hostname = options?.hostname ?? '0.0.0.0';
 
-    const instance = createServer(async (request, response) => {
+    options.key = readFileSync(resolve(import.meta.dirname, options.key ?? ''), 'utf8');
+    options.cert = readFileSync(resolve(import.meta.dirname, options.cert ?? ''), 'utf8');
+
+    const instance = secure
+        ? createSecureServer(options as SecureServerOptions)
+        : createServer(options as ServerOptions);
+
+    instance.on('request', async (request, response) => {
         try {
             const context = new Context(request, response, instance);
 
@@ -47,63 +68,58 @@ const Server = (options?: { port?: number; hostname?: string }) => {
 
     return {
         instance,
-        add(method: Methods, pattern: URLPatternInput, handles: Handle[]): void {
-            for (const handle of handles) {
-                handlers.push({
-                    handle,
-                    method: method,
-                    pattern: new URLPattern(pattern, { ignoreCase: true })
-                });
-            }
+        add(method: Methods, path: string, handles: Handle[]): void {
+            const pattern = new URLPattern({ pathname: path }, { ignoreCase: true });
+            handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
         /** handle for any method or any url pattern  */
         use(...handles: Handle[]): void {
             this.add('*', '*', handles);
         },
         /** http method based handlers */
-        get(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('get', pattern, handles);
+        get(path: string, ...handles: Handle[]) {
+            this.add('get', path, handles);
             return this;
         },
-        query(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('query', pattern, handles);
+        query(path: string, ...handles: Handle[]) {
+            this.add('query', path, handles);
             return this;
         },
-        head(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('head', pattern, handles);
+        head(path: string, ...handles: Handle[]) {
+            this.add('head', path, handles);
             return this;
         },
-        post(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('post', pattern, handles);
+        post(path: string, ...handles: Handle[]) {
+            this.add('post', path, handles);
             return this;
         },
-        put(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('put', pattern, handles);
+        put(path: string, ...handles: Handle[]) {
+            this.add('put', path, handles);
             return this;
         },
-        connect(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('connect', pattern, handles);
+        connect(path: string, ...handles: Handle[]) {
+            this.add('connect', path, handles);
             return this;
         },
-        delete(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('delete', pattern, handles);
+        delete(path: string, ...handles: Handle[]) {
+            this.add('delete', path, handles);
             return this;
         },
 
-        options(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('options', pattern, handles);
+        options(path: string, ...handles: Handle[]) {
+            this.add('options', path, handles);
             return this;
         },
-        patch(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('patch', pattern, handles);
+        patch(path: string, ...handles: Handle[]) {
+            this.add('patch', path, handles);
             return this;
         },
-        trace(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('trace', pattern, handles);
+        trace(path: string, ...handles: Handle[]) {
+            this.add('trace', path, handles);
             return this;
         },
-        any(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('*', pattern, handles);
+        any(path: string, ...handles: Handle[]) {
+            this.add('*', path, handles);
             return this;
         },
         /** server controls */
@@ -111,10 +127,9 @@ const Server = (options?: { port?: number; hostname?: string }) => {
             return new Promise((resolve, reject) => {
                 instance.once('error', (error) => reject(error));
                 instance.listen(port, hostname, () => {
-                    console.log(port, hostname);
-                    const address = instance.address() as AddressInfo;
-                    console.log(address);
-                    resolve({ port, address });
+                    // const address = instance.address();
+                    // console.log(address);
+                    resolve({ port, hostname });
                 });
             });
         },

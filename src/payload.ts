@@ -1,9 +1,9 @@
 import type Context from './context.ts';
 import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
-import { Method } from './types.ts';
+import type { Method } from './types.ts';
 
 type Options = {
-    methods: Method;
+    methods?: Method;
     parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
 };
 
@@ -18,16 +18,21 @@ declare module './context.ts' {
 
 export default function Payload(options?: Options) {
     const parse = options?.parse ?? 'auto';
+    const methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
 
     return async (context: Context): Promise<void> => {
         let payload: Payload;
 
+        const hasBody = !context.request.stream.endAfterHeaders;
+        if (!hasBody) return;
+
         const contentType = context.request.headers['content-type'] || '';
 
-        if (['POST', 'PUT', 'PATCH', 'QUERY'].includes(context.request.method)) {
+        if (methods.includes(context.request.method)) {
             if (parse === 'auto') {
                 if (contentType.includes('application/json')) {
                     payload = await json(context.request);
+                    console.log(payload);
                 } else if (contentType.includes('application/x-www-form-urlencoded')) {
                     const body = await text(context.request);
                     payload = Object.fromEntries(new URLSearchParams(body));

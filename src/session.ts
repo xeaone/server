@@ -144,20 +144,8 @@ export default function Session(options: Options) {
 
     return Object.assign(
         async (context: Context): Promise<void> => {
+            // return async (context: Context): Promise<void> => {
             let data: Record<string, unknown>;
-
-            // skip check if the path is excluded
-            if (options.exclude?.includes(context.url.pathname)) {
-                return;
-            }
-
-            const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
-            if (!cookie) return unauthorized(context);
-
-            const extracted = extract(options, cookie);
-            if (!extracted) return unauthorized(context);
-
-            data = extracted;
 
             context.define('session', {
                 get data() {
@@ -172,6 +160,19 @@ export default function Session(options: Options) {
                     context.response.setHeader('set-cookie', cookie);
                 }
             });
+
+            // skip check if the path is excluded
+            if (options.exclude?.includes(context.url.pathname)) {
+                return;
+            }
+
+            const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
+            if (!cookie) return unauthorized(context);
+
+            const extracted = extract(options, cookie);
+            if (!extracted) return unauthorized(context);
+
+            data = extracted;
 
             if (options.validate) {
                 await options.validate(context);

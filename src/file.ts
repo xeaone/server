@@ -51,8 +51,8 @@ const parseRangeHeader = function (rangeValue: string | null | undefined, fileSi
 //     return data?.split(/\s*,\s*/) ?? [];
 // };
 
-const send = async (context: Context, path: string, extension: string, stats: Stats): Promise<void> => {
-    const contentType = media(extension) ?? media('application/octet-stream');
+const send = async (context: Context, path: string, stats: Stats): Promise<void> => {
+    const contentType = media(path) ?? media('application/octet-stream');
 
     // date header if access timestamp is available
     if (stats.atime) context.response.setHeader('date', stats.atime.toUTCString());
@@ -131,16 +131,15 @@ export default function File(options?: Options) {
 
         path = join(root, path);
 
-        let extension = extname(path).slice(1);
+        const extension = extname(path);
 
         if (!extension) {
-            extension = 'html';
             path = join(path, 'index.html');
         }
 
         const originalStats = await fileStat(path);
         if (originalStats) {
-            return send(context, path, extension, originalStats);
+            return send(context, path, originalStats);
         }
 
         if (path.includes('.')) {
@@ -161,7 +160,7 @@ export default function File(options?: Options) {
             const rootIndexPath = join(root, 'index.html');
             const rootIndexStats = await fileStat(rootIndexPath);
             if (rootIndexStats) {
-                return send(context, rootIndexPath, extension, rootIndexStats);
+                return send(context, rootIndexPath, rootIndexStats);
             }
         }
 

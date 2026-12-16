@@ -1,4 +1,4 @@
-import { Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
+import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
 import media from './media.ts';
@@ -8,15 +8,14 @@ import type { Body, Head, Method, Code } from './types.ts';
 export default class Context {
     #url: URL;
     #method: Method;
-    #instance: Http2Server;
     #request: Http2ServerRequest;
     #response: Http2ServerResponse;
+    #instance: Http2Server | Http2SecureServer;
 
     /**
      * defines a middleware reference
      */
     define(name: string, value: unknown) {
-        // if (name in this) throw new Error(`${name} is already registered`);
         Object.defineProperty(this, name, { enumerable: true, configurable: false, value });
     }
 
@@ -67,11 +66,15 @@ export default class Context {
     }
 
     constructor(request: Http2ServerRequest, response: Http2ServerResponse, instance: Http2Server) {
+        const scheme = request.headers[':scheme'] || 'https';
+        const authority = request.headers[':authority'] || request.headers.host || 'localhost';
+        const url = new URL(request.url, `${scheme}://${authority}`);
+
         this.#request = request;
         this.#response = response;
         this.#instance = instance;
+        this.#url = Object.freeze(url);
         this.#method = request.method as Method;
-        this.#url = Object.freeze(new URL(request.url));
     }
 
     /** 100 */

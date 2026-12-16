@@ -5,16 +5,22 @@ import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
 const users: Map<string, Record<string, number | string>> = new Map();
 
 const normalize = Normalize();
-const payload = Payload();
+const payload = Payload({ parse: 'json' });
 
 const file = File({ spa: true, path: './examples/public' });
 
 const session = Session({
-    exclude: ['/sign-in', '/sign-up', '/sign-out'],
+    exclude: ['/sign-in', '/sign-up', '/'],
     secret: randomBytes(64).toString('base64url')
 });
 
-const server = Server();
+const server = Server({
+    port: 8080,
+    key: '../key.pem',
+    cert: '../cert.pem'
+    // key: await readFile(path.resolve(import.meta.dirname, '../key.pem')),
+    // cert: await readFile(path.resolve(import.meta.dirname, '../cert.pem'))
+});
 
 // payload.post('/*', true);
 // normalize.any('/*', true);
@@ -50,8 +56,8 @@ server.post('/sign-in', (context) => {
     const expires = Date.now() + 3.6e6;
     const id = crypto.randomUUID();
     const data = { id, expires, created };
-    // await context.tool.session.create(session);
-    session.create(context, data);
+    context.session.create(data);
+    // session.create(context, data);
     context.ok('signed in');
 });
 
@@ -60,5 +66,8 @@ server.get('/error', () => {
 });
 
 server.get('*', file);
+
+const result = await server.start();
+console.log(result);
 
 // console.log(`listening: ${port}`);
