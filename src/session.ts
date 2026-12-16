@@ -135,8 +135,8 @@ export default function Session(options: Options) {
     const forbidden = options.forbidden ?? ((context: Context) => context.forbidden());
     const unauthorized = options.unauthorized ?? ((context: Context) => context.unauthorized());
 
-    if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
-    if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
+    // if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
+    // if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
     // if (!validate || typeof validate !== 'function') throw new Error('Session - validate required');
 
     /** get cookie value by name */

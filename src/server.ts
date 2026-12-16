@@ -22,8 +22,15 @@ const Server = (
     const secure = options?.secure ?? true;
     const hostname = options?.hostname ?? '0.0.0.0';
 
-    options.key = readFileSync(resolve(import.meta.dirname, options.key ?? ''), 'utf8');
-    options.cert = readFileSync(resolve(import.meta.dirname, options.cert ?? ''), 'utf8');
+    console.log(resolve(import.meta.dirname, options.key ?? ''));
+
+    if (options.key) {
+        options.key = readFileSync(resolve(import.meta.dirname, options.key), 'utf8');
+    }
+
+    if (options.cert) {
+        options.cert = readFileSync(resolve(import.meta.dirname, options.cert), 'utf8');
+    }
 
     const instance = secure
         ? createSecureServer(options as SecureServerOptions)
