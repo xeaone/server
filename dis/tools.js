@@ -23,11 +23,11 @@ export const ifNoneMatch = (header, etag) => {
         return false;
     return !header.split(/\s*,\s*/).includes(etag);
 };
-export const encodeBase64Url = (data) => {
-    const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
-    return Buffer.from(bytes).toString('base64url');
-};
-export const decodeBase64Url = (value) => {
-    return new Uint8Array(Buffer.from(value, 'base64url'));
-};
+// export const encodeBase64Url = (data: Uint8Array | string): string => {
+//     const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+//     return Buffer.from(bytes).toString('base64url');
+// };
+// export const decodeBase64Url = (value: string): Uint8Array => {
+//     return new Uint8Array(Buffer.from(value, 'base64url'));
+// };
 //# sourceMappingURL=tools.js.map
