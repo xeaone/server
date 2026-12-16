@@ -1,10 +1,12 @@
+import { createReadStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import { createHash } from 'node:crypto';
 import { extname, join, normalize, resolve } from 'node:path';
 import { readFile, stat } from 'node:fs/promises';
 import type { Stats } from 'node:fs';
 
-import media from './media.ts';
-import { calculate, ifNoneMatch } from './tools.ts';
 import type Context from './context.ts';
+import media from './media.ts';
 
 interface Options {
     spa?: boolean;
@@ -47,8 +49,11 @@ const parseRangeHeader = function (rangeValue: string | null | undefined, fileSi
     }
 };
 
-// const parseAcceptEncodingHeaders = function (data: string | null) {
-//     return data?.split(/\s*,\s*/) ?? [];
+// const tag = (stats: Stats): string => {
+//     const content = `${stats.size}:${stats.mtime.getTime()}`;
+//     const buffer = Buffer.from(content);
+//     const hash = createHash('sha256').update(buffer).digest('hex');
+//     return `"${hash}"`;
 // };
 
 const send = async (context: Context, path: string, stats: Stats): Promise<void> => {
@@ -60,31 +65,26 @@ const send = async (context: Context, path: string, stats: Stats): Promise<void>
     // last modified header if modification timestamp is available
     if (stats.mtime) context.response.setHeader('last-modified', stats.mtime.toUTCString());
 
-    const ifNoneMatchValue = context.request.headers['if-none-match'];
-    const ifModifiedSinceValue = context.request.headers['if-modified-since'];
-    if (
-        !ifNoneMatchValue &&
-        ifModifiedSinceValue &&
-        stats.mtime &&
-        stats.mtime.getTime() < new Date(ifModifiedSinceValue).getTime() + 1000
-    ) {
+    context.response.setHeader('cache-control', 'max-age=0, must-revalidate');
+
+    const modifiedHeader = context.request.headers['if-modified-since'];
+    if (modifiedHeader && stats.mtime.toUTCString() === modifiedHeader) {
         return context.notModified();
     }
 
-    const etag = await calculate(stats);
-    if (etag) {
-        context.response.setHeader('etag', etag);
-        if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-            return context.notModified();
-        }
-    }
+    // const ifNoneMatchValue = context.request.headers['if-none-match'];
+    // const requestTag = ifNoneMatchValue;
+    // context.response.setHeader('etag', responseTag);
+    // const responseTag = tag(stats);
+    // if (requestTag === responseTag) {
+    //     return context.notModified();
+    // }
 
     const range = parseRangeHeader(context.request.headers['range'], stats.size);
     if (!range) {
         context.response.setHeader('content-type', contentType);
         context.response.setHeader('content-length', `${stats.size}`);
-        const data = await readFile(path);
-        return context.ok(data);
+        return context.ok(createReadStream(path));
     }
 
     // return 416 Range Not Satisfiable if invalid range header value
@@ -104,8 +104,9 @@ const send = async (context: Context, path: string, stats: Stats): Promise<void>
     context.response.setHeader('content-length', `${contentLength}`);
 
     // return 206 Partial Content
-    const data = await readFile(path);
-    return context.partialContent(data.subarray(start, start + contentLength));
+    // return context.partialContent(data.subarray(start, start + contentLength));
+    return context.partialContent(createReadStream(path, { start, end: start + contentLength }));
+    // return context.partialContent(Readable.toWeb(createReadStream(path, { start, end })));
 };
 
 export default function File(options?: Options) {
@@ -165,45 +166,5 @@ export default function File(options?: Options) {
         }
 
         return context.notFound();
-
-        // let stats;
-
-        // try {
-        //     stats = await stat(path);
-        // } catch (error) {
-        //     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        //         if (!path.endsWith('.html') && path.includes('.')) {
-        //             return context.notFound();
-        //         }
-
-        //         try {
-        //             path = join(path.slice(0, -5), 'index.html');
-        //             stats = await stat(path);
-        //         } catch (error) {
-        //             if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        //                 if (spa) {
-        //                     try {
-        //                         path = join(root, 'index.html');
-        //                         stats = await stat(path);
-        //                     } catch (error) {
-        //                         if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        //                             return context.notFound();
-        //                         } else {
-        //                             throw error;
-        //                         }
-        //                     }
-        //                 } else {
-        //                     return context.notFound();
-        //                 }
-        //             } else {
-        //                 throw error;
-        //             }
-        //         }
-        //     } else {
-        //         throw error;
-        //     }
-        // }
-
-        // return send(context, path, extension, stats);
     };
 }

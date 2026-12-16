@@ -18,8 +18,6 @@ const server = Server({
     port: 8080,
     key: '../key.pem',
     cert: '../cert.pem'
-    // key: await readFile(path.resolve(import.meta.dirname, '../key.pem')),
-    // cert: await readFile(path.resolve(import.meta.dirname, '../cert.pem'))
 });
 
 // payload.post('/*', true);

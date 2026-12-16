@@ -23,7 +23,7 @@ export default function Payload(options?: Options) {
     return async (context: Context): Promise<void> => {
         let payload: Payload;
 
-        const hasBody = !context.request.stream.endAfterHeaders;
+        const hasBody = !context.request?.stream?.endAfterHeaders;
         if (!hasBody) return;
 
         const contentType = context.request.headers['content-type'] || '';
@@ -38,6 +38,7 @@ export default function Payload(options?: Options) {
                     payload = Object.fromEntries(new URLSearchParams(body));
                 }
             } else if (parse === 'json') {
+                console.log(context.url.href);
                 payload = await json(context.request);
             } else if (parse === 'arrayBuffer') {
                 payload = await arrayBuffer(context.request);

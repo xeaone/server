@@ -1,6 +1,9 @@
 import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
+import { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { Readable } from 'node:stream';
+
 import media from './media.ts';
 // import { calculate, ifNoneMatch } from './tools.ts';
 import type { Body, Head, Method, Code } from './types.ts';
@@ -75,6 +78,129 @@ export default class Context {
         this.#instance = instance;
         this.#url = Object.freeze(url);
         this.#method = request.method as Method;
+    }
+
+    /**
+     * creates a response redirect
+     */
+    redirect(url: string): this {
+        this.#response.writeHead(302, { Location: url });
+        this.#response.end();
+        return this;
+    }
+
+    /**
+     * sets the response status code
+     */
+    code(code: Code): this {
+        this.#response.statusCode = code;
+        return this;
+    }
+
+    /**
+     * sets the response headers
+     */
+    head(head: Head): this {
+        Object.entries(head).forEach(([name, value]) => {
+            if (value) {
+                this.#response.setHeader(name, value);
+            } else {
+                this.#response.removeHeader(name);
+            }
+        });
+        return this;
+    }
+
+    async end(code?: Code, body?: Body, head?: Head): Promise<void> {
+        if (code) {
+            this.#response.statusCode = code;
+        } else {
+            code = this.#response.statusCode;
+        }
+
+        if (head) {
+            Object.entries(head).forEach(([name, value]) => {
+                if (value) {
+                    this.#response.setHeader(name, value);
+                } else {
+                    this.#response.removeHeader(name);
+                }
+            });
+        }
+
+        // const etagHeader = this.#response.getHeader('etag');
+        // if (etagHeader) {
+        //     const etag = await calculate(body);
+        //     if (etag) {
+        //         this.#response.setHeader('etag', etag);
+        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
+        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
+        //             code = 304;
+        //             body = undefined;
+        //             this.#response.statusCode = code;
+        //         }
+        //     }
+        // }
+
+        // https://fetch.spec.whatwg.org/#statuses
+        // status codes that require no body
+        if (
+            code !== 101 &&
+            code !== 103 &&
+            code !== 204 &&
+            code !== 205 &&
+            code !== 304 &&
+            // body !== null &&
+            body !== undefined
+        ) {
+            if (body instanceof Readable) {
+                // } else
+                // if (body instanceof WebReadableStream) {
+                //     console.log('web readable stream');
+                //     await pipeline(body, this.#response);
+                await pipeline(Readable.toWeb(body), this.#response);
+                // } else if (body instanceof ReadableStream) {
+            } else if (body instanceof WebReadableStream) {
+                console.log('node readable stream');
+                // await pipeline(body, this.#response);
+                await pipeline(body, this.#response);
+            } else if (body instanceof Blob) {
+                this.#response.setHeader('content-type', body.type);
+                await pipeline(body.stream(), this.#response);
+            } else if (ArrayBuffer.isView(body)) {
+                const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+                this.#response.write(bytes);
+            } else if (body instanceof ArrayBuffer) {
+                const bytes = new Uint8Array(body);
+                this.#response.write(bytes);
+            } else if (typeof body === 'string') {
+                this.#response.write(body);
+            } else if (typeof body === 'object') {
+                this.#response.setHeader('content-type', media('json'));
+                this.#response.write(JSON.stringify(body));
+            } else {
+                this.#response.write(`${body}`);
+            }
+        }
+
+        this.#response.end();
+    }
+
+    /**
+     * @description A template tag for returning an html Response.
+     * @param strings
+     * @param variables
+     */
+    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
+        let body = '';
+
+        const length = strings.length;
+        for (let index = 0; index < length; index++) {
+            body += strings[index] ?? '';
+            body += variables[index] ?? '';
+        }
+
+        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
     }
 
     /** 100 */
@@ -271,119 +397,5 @@ export default class Context {
     }
     networkAuthenticationRequired(body?: Body, head?: Head): Promise<void> {
         return this.end(511, body, head);
-    }
-
-    /**
-     * creates a response redirect
-     */
-    redirect(url: string): this {
-        this.#response.writeHead(302, { Location: url });
-        this.#response.end();
-        return this;
-    }
-
-    /**
-     * sets the response status code
-     */
-    code(code: Code): this {
-        this.#response.statusCode = code;
-        return this;
-    }
-
-    /**
-     * sets the response headers
-     */
-    head(head: Head): this {
-        Object.entries(head).forEach(([name, value]) => {
-            if (value) {
-                this.#response.setHeader(name, value);
-            } else {
-                this.#response.removeHeader(name);
-            }
-        });
-        return this;
-    }
-
-    async end(code?: Code, body?: Body, head?: Head): Promise<void> {
-        if (code) {
-            this.#response.statusCode = code;
-        } else {
-            code = this.#response.statusCode;
-        }
-
-        if (head) {
-            Object.entries(head).forEach(([name, value]) => {
-                if (value) {
-                    this.#response.setHeader(name, value);
-                } else {
-                    this.#response.removeHeader(name);
-                }
-            });
-        }
-
-        // const etagHeader = this.#response.getHeader('etag');
-        // if (etagHeader) {
-        //     const etag = await calculate(body);
-        //     if (etag) {
-        //         this.#response.setHeader('etag', etag);
-        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
-        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-        //             code = 304;
-        //             body = undefined;
-        //             this.#response.statusCode = code;
-        //         }
-        //     }
-        // }
-
-        // https://fetch.spec.whatwg.org/#statuses
-        // status codes that require no body
-        if (
-            code !== 101 &&
-            code !== 103 &&
-            code !== 204 &&
-            code !== 205 &&
-            code !== 304 &&
-            // body !== null &&
-            body !== undefined
-        ) {
-            if (body instanceof ReadableStream) {
-                await pipeline(body, this.#response);
-            } else if (body instanceof Blob) {
-                this.#response.setHeader('content-type', body.type);
-                await pipeline(body.stream(), this.#response);
-            } else if (ArrayBuffer.isView(body)) {
-                const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
-                this.#response.write(bytes);
-            } else if (body instanceof ArrayBuffer) {
-                const bytes = new Uint8Array(body);
-                this.#response.write(bytes);
-            } else if (typeof body === 'string') {
-                this.#response.write(body);
-            } else if (typeof body === 'object') {
-                this.#response.setHeader('content-type', media('json'));
-                this.#response.write(JSON.stringify(body));
-            } else {
-                this.#response.write(`${body}`);
-            }
-        }
-
-        this.#response.end();
-    }
-
-    /**
-     * @description A template tag for returning an html Response.
-     * @param strings
-     * @param variables
-     */
-    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
-        let body = '';
-
-        const length = strings.length;
-        for (let index = 0; index < length; index++) {
-            body += strings[index] ?? '';
-            body += variables[index] ?? '';
-        }
-
-        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
     }
 }

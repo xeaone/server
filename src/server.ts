@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+// import http from 'node:http';
+// import https from 'node:https';
 import { createSecureServer, createServer } from 'node:http2';
 import type { SecureServerOptions, ServerOptions } from 'node:http2';
 import type { AddressInfo } from 'node:net';
@@ -7,6 +9,7 @@ import type { AddressInfo } from 'node:net';
 import Context from './context.ts';
 import type { Handle, Handler, Methods } from './types.ts';
 
+// protocol?: 'http1' | 'https1' | 'http2' | 'https2';
 const Server = (
     options: {
         port?: number;
@@ -35,6 +38,8 @@ const Server = (
     const instance = secure
         ? createSecureServer(options as SecureServerOptions)
         : createServer(options as ServerOptions);
+
+    // const instance = http.createServer(options);
 
     instance.on('request', async (request, response) => {
         try {
