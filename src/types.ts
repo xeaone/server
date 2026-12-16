@@ -3,24 +3,26 @@ import type Context from './context.ts';
 export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
 
 export type Methods =
-    | 'CONNECT'
-    | 'DELETE'
     | 'GET'
+    | 'QUERY'
     | 'HEAD'
     | 'OPTIONS'
-    | 'PATCH'
-    | 'POST'
-    | 'PUT'
     | 'TRACE'
-    | 'connect'
-    | 'delete'
+    | 'PUT'
+    | 'DELETE'
+    | 'POST'
+    | 'PATCH'
+    | 'CONNECT'
     | 'get'
+    | 'query'
     | 'head'
     | 'options'
-    | 'patch'
-    | 'post'
-    | 'put'
     | 'trace'
+    | 'put'
+    | 'delete'
+    | 'post'
+    | 'patch'
+    | 'connect'
     | '*';
 
 export interface Handler {
@@ -47,7 +49,17 @@ export type Body =
     | Record<string, any>
     | ArrayBufferView<ArrayBuffer>;
 
-export type Method = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE' | 'CONNECT' | 'OPTIONS' | 'TRACE' | 'PATCH';
+export type Method =
+    | 'GET'
+    | 'QUERY'
+    | 'HEAD'
+    | 'OPTIONS'
+    | 'TRACE'
+    | 'PUT'
+    | 'DELETE'
+    | 'POST'
+    | 'PATCH'
+    | 'CONNECT';
 
 // export interface Tool {
 //     router: Router,

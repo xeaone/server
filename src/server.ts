@@ -65,6 +65,14 @@ const Server = (options?: { port?: number; hostname?: string }) => {
             this.add('get', pattern, handles);
             return this;
         },
+        query(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('query', pattern, handles);
+            return this;
+        },
+        head(pattern: URLPatternInput, ...handles: Handle[]) {
+            this.add('head', pattern, handles);
+            return this;
+        },
         post(pattern: URLPatternInput, ...handles: Handle[]) {
             this.add('post', pattern, handles);
             return this;
@@ -81,10 +89,7 @@ const Server = (options?: { port?: number; hostname?: string }) => {
             this.add('delete', pattern, handles);
             return this;
         },
-        head(pattern: URLPatternInput, ...handles: Handle[]) {
-            this.add('head', pattern, handles);
-            return this;
-        },
+
         options(pattern: URLPatternInput, ...handles: Handle[]) {
             this.add('options', pattern, handles);
             return this;
@@ -103,20 +108,19 @@ const Server = (options?: { port?: number; hostname?: string }) => {
         },
         /** server controls */
         start() {
-            return new Promise<void>((resolve, reject) => {
-                instance.once('error', () => {
-                    reject();
-                });
+            return new Promise((resolve, reject) => {
+                instance.once('error', (error) => reject(error));
                 instance.listen(port, hostname, () => {
+                    console.log(port, hostname);
                     const address = instance.address() as AddressInfo;
                     console.log(address);
-                    resolve();
+                    resolve({ port, address });
                 });
             });
         },
         stop() {
             return new Promise<void>((resolve, reject) => {
-                instance.once('error', () => reject());
+                instance.once('error', (error) => reject(error));
                 instance.close(() => resolve());
             });
         }

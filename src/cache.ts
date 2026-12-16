@@ -13,8 +13,8 @@ interface Options {
     mustRevalidate?: boolean;
 }
 
-export default function Cache(options?: Options) {
-    const defaults = {
+export default function Cache(options: Options = {}) {
+    options = {
         maxAge: 0,
         public: false,
         noStore: false,
@@ -24,27 +24,26 @@ export default function Cache(options?: Options) {
         ...options
     };
 
-    return function Handle(context: Context, overrides?: Options): void {
-        const settings = { ...defaults, ...overrides };
+    return (context: Context): void => {
         const value: string[] = [];
 
-        if (settings.noStore) {
+        if (options.noStore) {
             value.push('no-store');
         } else {
-            if (settings.private) {
+            if (options.private) {
                 value.push('private');
-            } else if (settings.public) {
+            } else if (options.public) {
                 value.push('public');
             }
 
-            if (settings.noCache) {
+            if (options.noCache) {
                 value.push(`no-cache`);
             } else {
-                if (settings.maxAge) {
-                    value.push(`max-age=${settings.maxAge}`);
+                if (options.maxAge) {
+                    value.push(`max-age=${options.maxAge}`);
                 }
 
-                if (settings.mustRevalidate) {
+                if (options.mustRevalidate) {
                     value.push(`must-revalidate`);
                 }
             }

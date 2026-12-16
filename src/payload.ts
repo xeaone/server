@@ -1,60 +1,48 @@
 import type Context from './context.ts';
 import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
+import { Method } from './types.ts';
 
 type Options = {
-    parse?: 'json' | 'text' | 'blob' | 'arrayBuffer';
+    methods: Method;
+    parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer';
 };
 
+// type Payload = undefined | null | string | Record<string, any> | Array<any> | Blob | ArrayBuffer;
+type Payload = any;
+
 declare module './context.ts' {
-    interface Tools {
-        payload: any;
+    export default interface Context {
+        payload: Payload;
     }
 }
 
 export default function Payload(options?: Options) {
-    const parse = options?.parse ?? 'json';
+    const parse = options?.parse ?? 'auto';
 
-    // const initial = (): Record<string, unknown> | string | Blob | ArrayBuffer => {
-    //     switch (parse) {
-    //         case 'json':
-    //             return {};
-    //         case 'text':
-    //             return '';
-    //         case 'blob':
-    //             return new Blob();
-    //         case 'arrayBuffer':
-    //             return new ArrayBuffer(0);
-    //     }
-    // };
+    return async (context: Context): Promise<void> => {
+        let payload: Payload;
 
-    return Object.assign(
-        async (context: Context): Promise<void> => {
-            // context.tool.payload = {  };
-            // context.set('payload', {});
-            try {
-                switch (parse) {
-                    case 'json':
-                        context.tool.payload = await json(context.request);
-                        break;
-                    case 'text':
-                        context.tool.payload = await text(context.request);
-                        break;
-                    case 'blob':
-                        context.tool.payload = await blob(context.request);
-                        break;
-                    case 'arrayBuffer':
-                        context.tool.payload = await arrayBuffer(context.request);
-                        break;
+        const contentType = context.request.headers['content-type'] || '';
+
+        if (['POST', 'PUT', 'PATCH', 'QUERY'].includes(context.request.method)) {
+            if (parse === 'auto') {
+                if (contentType.includes('application/json')) {
+                    payload = await json(context.request);
+                } else if (contentType.includes('application/x-www-form-urlencoded')) {
+                    const body = await text(context.request);
+                    payload = Object.fromEntries(new URLSearchParams(body));
                 }
-            } catch {
-                context.tool.payload = null;
+            } else if (parse === 'json') {
+                payload = await json(context.request);
+            } else if (parse === 'arrayBuffer') {
+                payload = await arrayBuffer(context.request);
+            } else if (parse === 'blob') {
+                payload = await blob(context.request);
+            } else if (parse === 'text') {
+                payload = await text(context.request);
             }
-        },
-        {
-            json: (context: Context) => json(context.request),
-            text: (context: Context) => text(context.request),
-            blob: (context: Context) => blob(context.request),
-            arrayBuffer: (context: Context) => arrayBuffer(context.request)
         }
-    );
+
+        context.define('payload', payload);
+    };
 }

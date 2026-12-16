@@ -4,61 +4,46 @@ import type Context from './context.ts';
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
  */
 
-interface Forwarded {
-    data: {
-        by: Array<string>;
-        for: Array<string>;
-        host: Array<string>;
-        proto: Array<string>;
-    };
-}
+type Forwarded = {
+    by: Array<string>;
+    for: Array<string>;
+    host: Array<string>;
+    proto: Array<string>;
+};
 
-// declare module '@xeaone/server' {
 declare module './context.ts' {
-    interface Tools {
+    export default interface Context {
         forwarded: Forwarded;
     }
 }
 
 export default function Forwarded() {
-    return Object.assign(
-        (context: Context): void => {
+    return (context: Context): void => {
+        const forwarded: Forwarded = {
+            by: [],
+            for: [],
+            host: [],
+            proto: []
+        };
 
-            context.tool.forwarded = {
-                data: {
-                    by: [],
-                    for: [],
-                    host: [],
-                    proto: []
-                }
-            };
+        const header = context.request.headers['forwarded'] ?? '';
+        const parts = header.toLowerCase().split(';');
 
-            // context.set('forwarded', tool);
+        for (const part of parts) {
+            const items = part.split(', ');
 
-            const forwarded = context.request.headers['forwarded'] ?? '';
-            const parts = forwarded.toLowerCase().split(';');
+            for (const item of items) {
+                const [name, itemValue] = item.split('=');
 
-            for (const part of parts) {
-                const items = part.split(', ');
+                if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
 
-                for (const item of items) {
-                    const [name, itemValue] = item.split('=');
+                const value =
+                    itemValue.startsWith('"') && itemValue.endsWith('"') ? itemValue.slice(1, -1) : itemValue;
 
-                    if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
-
-                    const value =
-                        itemValue.startsWith('"') && itemValue.endsWith('"')
-                            ? itemValue.slice(1, -1)
-                            : itemValue;
-
-                    context.tool.data[name].push(value);
-                }
-            }
-        },
-        {
-            read: (context: Context) => {
-                return context.tool.forwarded.data;
+                forwarded[name].push(value);
             }
         }
-    );
+
+        context.define('forwarded', forwarded);
+    };
 }

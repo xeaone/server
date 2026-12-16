@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
 
 const users: Map<string, Record<string, number | string>> = new Map();
-const sessions: Map<string, Record<string, number | string>> = new Map();
 
 const normalize = Normalize();
 const payload = Payload();
@@ -11,12 +10,8 @@ const payload = Payload();
 const file = File({ spa: true, path: './examples/public' });
 
 const session = Session({
-    secret: randomBytes(64).toString('base64url'),
-    signature: randomBytes(64).toString('base64url'),
-    validate(context) {
-        const { id } = context.tool.session.data;
-        if (!sessions.has(id)) return context.unauthorized();
-    }
+    exclude: ['/sign-in', '/sign-up', '/sign-out'],
+    secret: randomBytes(64).toString('base64url')
 });
 
 const server = Server();
@@ -34,35 +29,30 @@ server.use(payload);
 server.use(session);
 
 server.post('/sign-up', (context) => {
-    const { username, password } = context.tool.payload.data;
+    const { username, password } = context.payload;
     if (!username) return context.badRequest('username required');
     if (!password) return context.badRequest('password required');
     const id = `${username}${password}`;
     users.set(id, { id, username, password });
-    return context.ok('signed up');
+    context.ok('signed up');
 });
 
-server.post('/sign-out', async (context) => {
-    // const { id } = context.tool.session.data;
-    // const { id } = session.read(context);
-    // sessions.delete(id);
-    context.session.destroy();
-    session.destroy(context);
-    // await context.tool.session.destroy();
-    return context.ok('signed out');
+server.post('/sign-out', (context) => {
+    context.session.remove();
+    // session.remove(context);
+    context.ok('signed out');
 });
 
-server.post('/sign-in', async (context) => {
-    const { username, password } = context.tool.payload.data;
+server.post('/sign-in', (context) => {
+    const { username, password } = context.payload;
     if (!users.has(`${username}${password}`)) return context.forbidden('credentials not valid');
     const created = Date.now();
     const expires = Date.now() + 3.6e6;
     const id = crypto.randomUUID();
     const data = { id, expires, created };
-    sessions.set(id, data);
     // await context.tool.session.create(session);
-    await session.create(context, data);
-    return context.ok('signed in');
+    session.create(context, data);
+    context.ok('signed in');
 });
 
 server.get('/error', () => {

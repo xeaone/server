@@ -17,7 +17,7 @@ export default function Normalize(options?: Options) {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
 
-    return (context: Context): void | Promise<void> => {
+    return (context: Context): void => {
         let redirect = false;
 
         const { url } = context;

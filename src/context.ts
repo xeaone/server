@@ -1,11 +1,9 @@
-import media from './media.ts';
-// import { calculate, ifNoneMatch } from './tools.ts';
-import type { Body, Head, Method, Code } from './types.ts';
-
 import { Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
-// export interface Tools extends Record<string, any> {}
+import media from './media.ts';
+// import { calculate, ifNoneMatch } from './tools.ts';
+import type { Body, Head, Method, Code } from './types.ts';
 
 export default class Context {
     #url: URL;
@@ -14,23 +12,9 @@ export default class Context {
     #request: Http2ServerRequest;
     #response: Http2ServerResponse;
 
-    // #tool: Partial<Tools> = new Proxy(
-    //     {},
-    //     {
-    //         set: (target, property, value) => {
-    //             if (!Object.hasOwn(target, property)) {
-    //                 Object.defineProperty(target, property, { enumerable: true, value });
-    //             }
-    //             return true;
-    //         }
-    //     }
-    // );
-    // context: any;
-
-    // get tool() {
-    //     return this.#tool as Tools;
-    // }
-
+    /**
+     * defines a middleware reference
+     */
     define(name: string, value: unknown) {
         // if (name in this) throw new Error(`${name} is already registered`);
         Object.defineProperty(this, name, { enumerable: true, configurable: false, value });
@@ -47,31 +31,37 @@ export default class Context {
     //     Object.defineProperty(this.#tool, name, { enumerable: true, value });
     // }
 
-    /** request url */
+    /**
+     * the request url
+     */
     get url(): URL {
         return this.#url;
     }
 
-    // get head() {
-    //     return this.#head;
-    // }
-
-    /** request method */
+    /**
+     * the request method
+     */
     get method() {
         return this.#method;
     }
 
-    /** Http2Server */
+    /**
+     * reference to the Node Http2Server
+     */
     get instance() {
         return this.#instance;
     }
 
-    /** Http2ServerRequest */
+    /**
+     * reference to the Node Http2ServerRequest
+     */
     get request() {
         return this.#request;
     }
 
-    /** Http2ServerResponse */
+    /**
+     * reference to the Node Http2ServerResponse
+     */
     get response() {
         return this.#response;
     }
@@ -280,17 +270,26 @@ export default class Context {
         return this.end(511, body, head);
     }
 
+    /**
+     * creates a response redirect
+     */
     redirect(url: string): this {
         this.#response.writeHead(302, { Location: url });
         this.#response.end();
         return this;
     }
 
+    /**
+     * sets the response status code
+     */
     code(code: Code): this {
         this.#response.statusCode = code;
         return this;
     }
 
+    /**
+     * sets the response headers
+     */
     head(head: Head): this {
         Object.entries(head).forEach(([name, value]) => {
             if (value) {

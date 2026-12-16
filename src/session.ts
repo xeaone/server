@@ -14,12 +14,14 @@ const minute = second * 60;
 const hour = minute * 60;
 const day = hour * 24;
 
+type Data = Record<string, any>;
+
 declare module './context.ts' {
     export default interface Context {
         session: {
-            data: Record<string, unknown>;
+            readonly data: Data;
             remove: () => void;
-            create: (data: Record<string, unknown>) => void;
+            create: (data: Data) => void;
         };
     }
 }
@@ -28,6 +30,7 @@ interface Options {
     secret: string;
 
     name?: string;
+    exclude?: string[];
     expiration?: number;
 
     domain?: string;
@@ -40,7 +43,7 @@ interface Options {
     unauthorized?: Callback;
 }
 
-const extract = (options: Options, cookie: string): Record<string, unknown> | null => {
+const extract = (options: Options, cookie: string): Data | null => {
     const { secret, expiration } = options;
 
     if (!cookie) return null;
@@ -72,7 +75,7 @@ const extract = (options: Options, cookie: string): Record<string, unknown> | nu
     }
 };
 
-const create = (options: Options, data: Record<string, unknown>): string => {
+const create = (options: Options, data: Data): string => {
     const { secret } = options;
 
     if (!secret) throw new Error('Session - secret required');
@@ -120,6 +123,7 @@ export default function Session(options: Options) {
     if (!options) throw new Error('Session - options required');
     if (!options.secret) throw new Error('Session - secret required');
 
+    options.exclude = options.exclude ?? [];
     options.name = options.name ?? 'session';
     options.expiration = options.expiration ?? day;
 
@@ -142,19 +146,10 @@ export default function Session(options: Options) {
         async (context: Context): Promise<void> => {
             let data: Record<string, unknown>;
 
-            context.define('session', {
-                get data() {
-                    return data;
-                },
-                create(data: Record<string, unknown>) {
-                    const cookie = create(options, data);
-                    context.response.setHeader('set-cookie', cookie);
-                },
-                remove() {
-                    const cookie = remove(options);
-                    context.response.setHeader('set-cookie', cookie);
-                }
-            });
+            // skip check if the path is excluded
+            if (options.exclude?.includes(context.url.pathname)) {
+                return;
+            }
 
             const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
             if (!cookie) return unauthorized(context);
@@ -164,12 +159,26 @@ export default function Session(options: Options) {
 
             data = extracted;
 
+            context.define('session', {
+                get data() {
+                    return data;
+                },
+                create(data: Data) {
+                    const cookie = create(options, data);
+                    context.response.setHeader('set-cookie', cookie);
+                },
+                remove() {
+                    const cookie = remove(options);
+                    context.response.setHeader('set-cookie', cookie);
+                }
+            });
+
             if (options.validate) {
                 await options.validate(context);
             }
         },
         {
-            create: (context: Context, data: Record<string, unknown>) => {
+            create: (context: Context, data: Data) => {
                 const cookie = create(options, data);
                 context.response.setHeader('set-cookie', cookie);
             },
