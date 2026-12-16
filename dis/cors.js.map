@@ -1,0 +1,1 @@
+{"version":3,"file":"cors.js","sourceRoot":"","sources":["../src/cors.ts"],"names":[],"mappings":"AAEA,MAAM,CAAC,OAAO,UAAU,IAAI,CAAC,MAAc;IACvC,OAAO,CAAC,OAAgB,EAAE,EAAE;QACxB,OAAO,CAAC,QAAQ,CAAC,SAAS,CAAC,6BAA6B,EAAE,MAAM,CAAC,CAAC;IACtE,CAAC,CAAC;AACN,CAAC"}

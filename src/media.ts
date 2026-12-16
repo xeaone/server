@@ -119,6 +119,9 @@ const types = {
 
 export default (value: string): string => {
     const normalized = value.trim().toLowerCase();
-    const extension = extname(normalized).slice(1) as keyof typeof types;
-    return types[extension] ?? 'application/octet-stream';
+    const extension = extname(normalized).slice(1);
+    const lookup = extension || normalized;
+    return Object.hasOwn(types, lookup)
+        ? types[lookup as keyof typeof types]
+        : 'application/octet-stream';
 };
