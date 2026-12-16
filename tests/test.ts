@@ -49,7 +49,7 @@ test('get', async () => {
 test('post', async () => {
     const body = JSON.stringify({ hello: 'world' });
 
-    const payload = Payload();
+    const payload = Payload({ parse: 'json' });
     const server = Server(options);
 
     server.use(payload);
