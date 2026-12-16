@@ -10,7 +10,7 @@ const payload = Payload({ parse: 'json' });
 const file = File({ spa: true, path: './examples/public' });
 
 const session = Session({
-    exclude: ['/sign-in', '/sign-up', '/'],
+    exclude: ['/sign-in', '/sign-up', '/', '/foo', '/notfound.html', '/bunny.mp4'],
     secret: randomBytes(64).toString('base64url')
 });
 
