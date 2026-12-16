@@ -10,7 +10,6 @@ import type { Handle, Handler, Methods } from './types.ts';
 const Server = (
     options: {
         port?: number;
-        secure?: boolean;
         hostname?: string;
         key?: string;
         cert?: string;
@@ -19,18 +18,19 @@ const Server = (
 ) => {
     const handlers: Handler[] = [];
     const port = options?.port ?? 0;
-    const secure = options?.secure ?? true;
     const hostname = options?.hostname ?? '0.0.0.0';
 
-    console.log(resolve(import.meta.dirname, options.key ?? ''));
-
     if (options.key) {
+        if (!options.cert) throw new Error('Server - key requires cert');
         options.key = readFileSync(resolve(import.meta.dirname, options.key), 'utf8');
     }
 
     if (options.cert) {
+        if (!options.key) throw new Error('Server - cert requires key');
         options.cert = readFileSync(resolve(import.meta.dirname, options.cert), 'utf8');
     }
+
+    const secure = options.key && options.cert;
 
     const instance = secure
         ? createSecureServer(options as SecureServerOptions)

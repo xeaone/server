@@ -4,11 +4,14 @@ import test from 'node:test';
 
 import { Payload, Server } from '../src/index.ts';
 
-const url = 'http://127.0.0.1:8000';
-const options = { secure: false, port: 8000 };
+const port = 8080;
+const options = { port };
 
-async function request(method: string, body?: string): Promise<{ status: number | undefined; text: string }> {
-    const client = connect(url);
+const request = async (
+    method: string,
+    body?: string
+): Promise<{ status: number | undefined; text: string }> => {
+    const client = connect(`http://127.0.0.1:${port}`);
     const stream = client.request({ ':method': method, ':path': '/' });
     const chunks: Buffer[] = [];
     const response = new Promise<{ status: number | undefined; text: string }>((resolve, reject) => {
@@ -26,7 +29,7 @@ async function request(method: string, body?: string): Promise<{ status: number 
     });
     stream.end(body);
     return response;
-}
+};
 
 test('start server', async () => {
     const server = Server(options);
