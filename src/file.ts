@@ -83,10 +83,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<void>
         return context.ok(createReadStream(path));
     }
 
-    console.log(range);
-
     // return 416 Range Not Satisfiable
-    // if (Number.isNaN(range.end) || Number.isNaN(range.start)) {
     if (range.end < 0 || range.end < range.start || stats.size <= range.start) {
         context.response.setHeader('content-range', `bytes */${stats.size}`);
         return context.requestedRangeNotSatisfiable();
