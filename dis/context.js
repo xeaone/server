@@ -5,9 +5,9 @@ import media from './media.js';
 export default class Context {
     #url;
     #method;
+    #instance;
     #request;
     #response;
-    #instance;
     /**
      * defines a middleware reference
      */
@@ -70,7 +70,8 @@ export default class Context {
      * creates a response redirect
      */
     redirect(url) {
-        this.#response.writeHead(302, { Location: url });
+        this.#response.statusCode = 302;
+        this.#response.setHeader('Location', url);
         this.#response.end();
         return this;
     }
@@ -139,17 +140,29 @@ export default class Context {
                 // if (body instanceof WebReadableStream) {
                 //     console.log('web readable stream');
                 //     await pipeline(body, this.#response);
-                await pipeline(Readable.toWeb(body), this.#response);
+                await pipeline(Readable.toWeb(body), this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
                 // } else if (body instanceof ReadableStream) {
             }
             else if (body instanceof WebReadableStream) {
                 console.log('node readable stream');
                 // await pipeline(body, this.#response);
-                await pipeline(body, this.#response);
+                await pipeline(body, this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
             }
             else if (body instanceof Blob) {
                 this.#response.setHeader('content-type', body.type);
-                await pipeline(body.stream(), this.#response);
+                await pipeline(body.stream(), this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
             }
             else if (ArrayBuffer.isView(body)) {
                 const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);

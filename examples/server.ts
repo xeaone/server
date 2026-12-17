@@ -27,8 +27,7 @@ const server = Server({
 
 server.use(normalize);
 server.use(payload);
-// server.use(session, 'get:/* | post:/sign-in, /sign-up');
-server.use(session, [['GET', '/*'], ['POST', '/sign-in', 'sign-up' ]]);
+server.use(session, [['get', '/*'], ['post', '/sign-in', 'sign-up' ]]);
 
 server.post('/sign-up', (context) => {
     const { username, password } = context.payload;

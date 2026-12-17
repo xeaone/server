@@ -1,18 +1,26 @@
 import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
+/**
+ * Creates middleware that parses request bodies and exposes the result as `context.payload`.
+ * By default, it selects the parser from the request's Content-Type header.
+ */
 export default function Payload(options) {
     const parse = options?.parse ?? 'auto';
     const methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
     return async (context) => {
         let payload;
-        const hasBody = !context.request?.stream?.endAfterHeaders;
+        const contentLength = context.request.headers['content-length'];
+        const transferEncoding = context.request.headers['transfer-encoding'];
+        const hasBody = transferEncoding || Number(contentLength) > 0;
         if (!hasBody)
             return;
         const contentType = context.request.headers['content-type'] || '';
-        if (methods.includes(context.request.method)) {
+        if (methods.includes(context.method)) {
             if (parse === 'auto') {
-                if (contentType.includes('application/json')) {
+                if (contentType.includes('text/plain')) {
+                    payload = await text(context.request);
+                }
+                else if (contentType.includes('application/json')) {
                     payload = await json(context.request);
-                    console.log(payload);
                 }
                 else if (contentType.includes('application/x-www-form-urlencoded')) {
                     const body = await text(context.request);
@@ -22,14 +30,18 @@ export default function Payload(options) {
             else if (parse === 'json') {
                 payload = await json(context.request);
             }
-            else if (parse === 'arrayBuffer') {
-                payload = await arrayBuffer(context.request);
+            else if (parse === 'text') {
+                payload = await text(context.request);
             }
             else if (parse === 'blob') {
                 payload = await blob(context.request);
             }
-            else if (parse === 'text') {
-                payload = await text(context.request);
+            else if (parse === 'arrayBuffer') {
+                payload = await arrayBuffer(context.request);
+            }
+            else if (parse === 'urlencoded') {
+                const body = await text(context.request);
+                payload = Object.fromEntries(new URLSearchParams(body));
             }
         }
         context.define('payload', payload);

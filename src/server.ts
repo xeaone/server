@@ -60,6 +60,8 @@ const Server = ({
                 } else {
                     if (handler.method !== '*' && handler.method.toUpperCase() !== context.method) continue;
                     if (!handler.pattern.test(context.url)) continue;
+                    if (handler.exclude) {
+                    }
                     await handler.handle(context);
                 }
             }
@@ -91,15 +93,23 @@ const Server = ({
         }
     });
 
+    type Exclude = [METHOD: string, PATH: string][];
+
     return {
         instance,
-        add(method: Methods, path: string, handles: Handle[]): void {
+        add(method: Methods, path: string, handles: Handle[], exclude?: Exclude): void {
             const pattern = new URLPattern({ pathname: path }, { ignoreCase: true });
+            const es =
+                exclude?.map(([em, ep]) => [
+                    em.toLowerCase(),
+                    new URLPattern({ pathname: ep }, { ignoreCase: true })
+                ]) ?? [];
+
             handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
         /** handle for any method or any url pattern  */
         // exclude: [METHOD: string, PATH: string][]
-        use(handle: Handle): void {
+        use(handle: Handle, exclude: Exclude): void {
             this.add('*', '*', [handle]);
         },
         /** http method based handlers */

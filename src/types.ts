@@ -35,6 +35,7 @@ export interface Handler {
     method: Methods;
     // https://developer.mozilla.org/en-US/docs/Web/API/URLPattern/URLPattern
     pattern: URLPattern;
+    exclude?: [method: string, path: URLPattern][];
 }
 
 export type Code = number;
