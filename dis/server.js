@@ -1,13 +1,10 @@
+import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createSecureServer as createHttps2Server, createServer as createHttp2Server } from 'node:http2';
-import { resolve } from 'node:path';
 import Context from './context.js';
 const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.0', ...options } = {}) => {
-    // const port = options?.port ?? 0;
-    // const version = options?.version ?? 2;
-    // const hostname = options?.hostname ?? '0.0.0.0';
     const handlers = [];
     const secure = !!key && !!cert;
     if (key) {
@@ -33,12 +30,10 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
                     break;
                 }
                 else {
-                    if (handler.method !== '*' && handler.method.toUpperCase() !== context.method)
+                    if (handler.method !== 'any' && handler.method.toUpperCase() !== context.method)
                         continue;
                     if (!handler.pattern.test(context.url))
                         continue;
-                    if (handler.exclude) {
-                    }
                     await handler.handle(context);
                 }
             }
@@ -64,18 +59,13 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
     });
     return {
         instance,
-        add(method, path, handles, exclude) {
+        add(method, path, handles) {
             const pattern = new URLPattern({ pathname: path }, { ignoreCase: true });
-            const es = exclude?.map(([em, ep]) => [
-                em.toLowerCase(),
-                new URLPattern({ pathname: ep }, { ignoreCase: true })
-            ]) ?? [];
             handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
-        /** handle for any method or any url pattern  */
-        // exclude: [METHOD: string, PATH: string][]
-        use(handle, exclude) {
-            this.add('*', '*', [handle]);
+        /** handle for any method or any path  */
+        use(...handles) {
+            this.add('any', '*', handles);
         },
         /** http method based handlers */
         get(path, ...handles) {
@@ -119,13 +109,13 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
             return this;
         },
         any(path, ...handles) {
-            this.add('*', path, handles);
+            this.add('any', path, handles);
             return this;
         },
         /** server controls */
         start() {
             return new Promise((resolve, reject) => {
-                instance.once('error', (error) => reject(error));
+                instance.on('error', (error) => reject(error));
                 instance.listen(port, hostname, () => {
                     const address = instance.address();
                     resolve(address);
@@ -134,7 +124,7 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
         },
         stop() {
             return new Promise((resolve, reject) => {
-                instance.once('error', (error) => reject(error));
+                instance.on('error', (error) => reject(error));
                 instance.close(() => resolve());
             });
         }

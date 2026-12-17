@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { excluded } from './exclude.js';
 const second = 1000;
 const minute = second * 60;
 const hour = minute * 60;
@@ -77,7 +78,7 @@ export default function Session(options) {
         throw new Error('Session - options required');
     if (!options.secret)
         throw new Error('Session - secret required');
-    options.exclude = options.exclude ?? [];
+    // options.exclude = options.exclude ?? [];
     options.name = options.name ?? 'session';
     options.expiration = options.expiration ?? day;
     options.domain = options.domain ?? '';
@@ -107,8 +108,8 @@ export default function Session(options) {
                 context.response.setHeader('set-cookie', cookie);
             }
         });
-        // skip check if the path is excluded
-        if (options.exclude?.includes(context.url.pathname)) {
+        // if path and method excluded then skip auth check
+        if (excluded(context.method, context.url.pathname, options.exclude)) {
             return;
         }
         const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';

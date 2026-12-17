@@ -3,13 +3,14 @@ import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node
 import type { SecureServerOptions, ServerOptions } from 'node:http2';
 import type { Server as HttpsServer } from 'node:https';
 import type Context from './context.ts';
+import { methods } from './variables.ts';
+export type Exclude = [method: Methods, path: string, ...paths: string[]];
+export type Methods = (typeof methods)[number];
 export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
-export type Methods = 'GET' | 'QUERY' | 'HEAD' | 'OPTIONS' | 'TRACE' | 'PUT' | 'DELETE' | 'POST' | 'PATCH' | 'CONNECT' | 'get' | 'query' | 'head' | 'options' | 'trace' | 'put' | 'delete' | 'post' | 'patch' | 'connect' | '*';
 export interface Handler {
     handle: Handle;
     method: Methods;
     pattern: URLPattern;
-    exclude?: [method: string, path: URLPattern][];
 }
 export type Code = number;
 export type Head = Record<string, string>;

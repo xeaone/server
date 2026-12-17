@@ -7,9 +7,9 @@ declare const Server: ({ key, cert, port, version, hostname, ...options }?: {
     hostname?: string;
 } & NodeServerOptions) => {
     instance: import("node:http2").Http2Server<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse, typeof import("node:http2").Http2ServerRequest, typeof import("node:http2").Http2ServerResponse> | import("node:http").Server<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse>;
-    add(method: Methods, path: string, handles: Handle[], exclude?: [METHOD: string, PATH: string][]): void;
-    /** handle for any method or any url pattern  */
-    use(handle: Handle, exclude: [METHOD: string, PATH: string][]): void;
+    add(method: Methods, path: string, handles: Handle[]): void;
+    /** handle for any method or any path  */
+    use(...handles: Handle[]): void;
     /** http method based handlers */
     get(path: string, ...handles: Handle[]): /*elided*/ any;
     query(path: string, ...handles: Handle[]): /*elided*/ any;

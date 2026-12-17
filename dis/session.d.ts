@@ -1,4 +1,5 @@
 import type Context from './context.ts';
+import type { Exclude } from './types.ts';
 type SameSite = 'Strict' | 'Lax' | 'None';
 type Callback = (context: Context) => Promise<void> | void;
 type Data = Record<string, any>;
@@ -14,7 +15,7 @@ declare module './context.ts' {
 interface Options {
     secret: string;
     name?: string;
-    exclude?: string[];
+    exclude?: Exclude[];
     expiration?: number;
     domain?: string;
     secure?: boolean;

@@ -4,7 +4,7 @@
 
 # X-Server
 
-Node.js HTTP/2 server library with routing and built-in middleware.
+Node.js HTTP/1.1 and HTTP/2 server library with routing and built-in middleware.
 
 ## Installation
 
@@ -15,11 +15,9 @@ npm install @xeaone/server
 ## Quick Start
 
 ```ts
-import { Normalize, Server } from '@xeaone/server';
+import { Server } from '@xeaone/server';
 
 const server = Server({ port: 8080 });
-
-server.use(Normalize());
 
 server.get('/', (context) => {
     context.ok({ message: 'Hello World' });
@@ -28,24 +26,37 @@ server.get('/', (context) => {
 await server.start();
 ```
 
-The server uses HTTP/2 cleartext (`h2c`) by default. Use `key` and `cert` options for a TLS HTTP/2 server:
+The server uses HTTP/2 cleartext (`h2c`) by default. Use `version: 1` for a standard HTTP/1.1 server:
+
+```ts
+const server = Server({
+    port: 8080,
+    version: 1
+});
+```
+
+Use `key` and `cert` together to enable TLS. Certificate and key paths are resolved relative to the package module directory:
 
 ```ts
 const server = Server({
     port: 8443,
+    version: 2,
     key: './cert/key.pem',
     cert: './cert/cert.pem'
 });
 ```
 
+See [TLS.md](./TLS.md) for example certificate commands.
+
 ## Server
 
-`Server(options?)` creates a Node HTTP/2 server and returns a router instance.
+`Server(options?)` creates a Node.js HTTP server and returns a router instance.
 
 Options include:
 
 - `port`: Listening port; defaults to `0`.
 - `hostname`: Listening hostname; defaults to `0.0.0.0`.
+- `version`: Protocol version, `2` (default) or `1`.
 - `key`: TLS private key path.
 - `cert`: TLS certificate path.
 - Standard Node `ServerOptions` and `SecureServerOptions` fields are also accepted.
@@ -150,7 +161,7 @@ server.post('/submit', (context) => {
 });
 ```
 
-With `parse: 'auto'`, JSON and form-urlencoded payloads are parsed automatically. Other options are `text`, `blob`, and `arrayBuffer`.
+With `parse: 'auto'`, plain text, JSON, and form-urlencoded payloads are parsed by content type. Explicit options are `text`, `json`, `blob`, `arrayBuffer`, and `urlencoded`.
 
 ### Forwarded
 
@@ -185,7 +196,7 @@ server.get(
 );
 ```
 
-`path` is required. Range requests, ETags, and modified response headers are supported. When `spa` is enabled, unmatched routes serve the root `index.html`.
+`path` is required. Range requests and last-modified/conditional requests are supported. When `spa` is enabled, unmatched routes serve the root `index.html`.
 
 ### Session
 
@@ -197,7 +208,10 @@ import { Session } from '@xeaone/server';
 
 const session = Session({
     secret: randomBytes(64).toString('base64url'),
-    exclude: ['/sign-in', '/sign-up'],
+    exclude: [
+        ['post', '/sign-in', '/sign-up'],
+        ['get', '/public/*']
+    ],
     secure: true,
     httpOnly: true,
     sameSite: 'Strict'
@@ -227,7 +241,7 @@ Session options:
 
 - `secret`: Required HMAC secret.
 - `name`: Cookie name; defaults to `session`.
-- `exclude`: Paths that do not require an existing session.
+- `exclude`: Method/path tuples that do not require an existing session, for example `['post', '/sign-in', '/sign-up']`; use `any` for every HTTP method.
 - `expiration`: Cookie lifetime in milliseconds; defaults to one day.
 - `domain`, `secure`, `httpOnly`, and `sameSite`: Cookie attributes.
 - `validate`, `forbidden`, and `unauthorized`: Optional callbacks.
@@ -271,26 +285,4 @@ import { Codes, Messages } from '@xeaone/server';
 
 console.log(Codes.OK); // 200
 console.log(Messages[Codes.OK]); // OK
-```
-
-## Bash create cert and key
-
-```sh
-openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 365 \
-  -keyout key.pem \
-  -out cert.pem \
-  -subj "//CN=localhost" \
-  -addext "subjectAltName = DNS:localhost,IP:127.0.0.1"
-```
-
-## Windows add/remove cert from OS
-
-```powershell
-
-# Add
-Import-Certificate -FilePath .\cert.pem -CertStoreLocation Cert:\CurrentUser\Root
-
-# Remove
-Get-ChildItem -Path Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*localhost*" } | Format-List Subject, Thumbprint
-
 ```
