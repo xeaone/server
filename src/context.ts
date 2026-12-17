@@ -6,7 +6,6 @@ import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } 
 
 import Messages from './messages.ts';
 import media from './media.ts';
-import type { AddressInfo } from 'node:net';
 
 export default class Context {
     #url: URL;

@@ -1,19 +1,18 @@
 import { strict as assert } from 'node:assert';
-import { get as httpGet } from 'node:http';
 import { connect } from 'node:http2';
+import { get } from 'node:http';
 import test from 'node:test';
 
-import { Codes, Cors, Forwarded, Messages, Normalize, Payload, Server } from '../src/index.ts';
+import { Cors, Forwarded, Normalize, Payload, Server } from '../src/index.ts';
 import media from '../src/media.ts';
 
-const options = { port: 0 };
+const port = 3000;
 
 const request = async (
     method: string,
     path = '/',
     body?: string,
     headers: Record<string, string> = {},
-    port = 8080,
 ): Promise<{
     status: number | undefined;
     text: string;
@@ -50,37 +49,31 @@ const request = async (
     return response;
 };
 
-const getPort = (server: ReturnType<typeof Server>): number => {
-    const address = server.instance.address();
-    if (!address || typeof address === 'string') throw new Error('Server did not bind to a TCP port');
-    return address.port;
-};
-
 test('start server', async () => {
-    const server = Server(options);
+    const server = Server({ port });
     await server.start();
     await server.stop();
 });
 
 test('get', async () => {
-    const server = Server(options);
+    const server = Server({ port });
 
     server.get('/', (context) => context.ok());
 
     await server.start();
-    const result = await request('GET', '/', undefined, {}, getPort(server));
+    const result = await request('GET', '/', undefined, {});
     await server.stop();
 
     assert(result.status === 200);
 });
 
 test('http1 protocol', async () => {
-    const server = Server({ ...options, version: 1 });
+    const server = Server({ port, version: 1 });
     server.get('/', (context) => context.ok('http1'));
 
     await server.start();
     const result = await new Promise<{ status: number | undefined; text: string }>((resolve, reject) => {
-        httpGet(`http://127.0.0.1:${getPort(server)}/`, (response) => {
+        get(`http://127.0.0.1:${port}/`, (response) => {
             const chunks: Buffer[] = [];
             response.on('data', (chunk: Buffer) => chunks.push(chunk));
             response.on('end', () =>
@@ -98,13 +91,13 @@ test('post', async () => {
     const body = JSON.stringify({ hello: 'world' });
 
     const payload = Payload({ parse: 'json' });
-    const server = Server(options);
+    const server = Server({ port });
 
     server.use(payload);
     server.post('/', (context) => context.ok(context.payload));
 
     await server.start();
-    const result = await request('POST', '/', body, {}, getPort(server));
+    const result = await request('POST', '/', body, {});
     await server.stop();
 
     assert(result.status === 200);
@@ -125,7 +118,7 @@ test('media type fallback', () => {
 });
 
 test('status codes and custom headers', async () => {
-    const server = Server(options);
+    const server = Server({ port });
 
     server.get('/created', (context) =>
         context.created(
@@ -137,7 +130,7 @@ test('status codes and custom headers', async () => {
     );
 
     await server.start();
-    const result = await request('GET', '/created', undefined, {}, getPort(server));
+    const result = await request('GET', '/created', undefined, {});
     await server.stop();
 
     assert(result.status === 201);
@@ -147,22 +140,15 @@ test('status codes and custom headers', async () => {
 });
 
 test('plain text payload', async () => {
-    const payload = Payload({ parse: 'text' });
-    const server = Server(options);
+    const server = Server({ port });
 
-    server.use(payload);
+    server.use(Payload({ parse: 'text' }));
     server.post('/text', (context) => context.ok(context.payload));
 
     await server.start();
-    const result = await request(
-        'POST',
-        '/text',
-        'hello text',
-        {
-            'content-type': 'text/plain',
-        },
-        getPort(server),
-    );
+    const result = await request('POST', '/text', 'hello text', {
+        'content-type': 'text/plain',
+    });
     await server.stop();
 
     assert(result.status === 200);
@@ -170,22 +156,15 @@ test('plain text payload', async () => {
 });
 
 test('form payload parsing', async () => {
-    const payload = Payload({ parse: 'auto' });
-    const server = Server(options);
+    const server = Server({ port });
 
-    server.use(payload);
+    server.use(Payload({ parse: 'auto' }));
     server.post('/form', (context) => context.ok(context.payload));
 
     await server.start();
-    const result = await request(
-        'POST',
-        '/form',
-        'name=Alice&role=admin',
-        {
-            'content-type': 'application/x-www-form-urlencoded',
-        },
-        getPort(server),
-    );
+    const result = await request('POST', '/form', 'name=Alice&role=admin', {
+        'content-type': 'application/x-www-form-urlencoded',
+    });
     await server.stop();
 
     assert(result.status === 200);
@@ -194,7 +173,7 @@ test('form payload parsing', async () => {
 });
 
 test('query parameters are available from context url', async () => {
-    const server = Server(options);
+    const server = Server({ port });
 
     server.get('/search', (context) =>
         context.ok({
@@ -203,7 +182,7 @@ test('query parameters are available from context url', async () => {
     );
 
     await server.start();
-    const result = await request('GET', '/search?q=test', undefined, {}, getPort(server));
+    const result = await request('GET', '/search?q=test', undefined, {});
     await server.stop();
 
     assert(result.status === 200);
@@ -211,7 +190,7 @@ test('query parameters are available from context url', async () => {
 });
 
 test('cors and forwarded middleware', async () => {
-    const server = Server(options);
+    const server = Server({ port });
     const cors = Cors({ origin: 'https://example.com' });
     const forwarded = Forwarded();
 
@@ -224,15 +203,9 @@ test('cors and forwarded middleware', async () => {
     });
 
     await server.start();
-    const result = await request(
-        'GET',
-        '/middleware',
-        undefined,
-        {
-            forwarded: 'for=192.0.2.60;proto=https;host=example.com',
-        },
-        getPort(server),
-    );
+    const result = await request('GET', '/middleware', undefined, {
+        forwarded: 'for=192.0.2.60;proto=https;host=example.com',
+    });
     await server.stop();
 
     assert(result.status === 200);
@@ -241,43 +214,41 @@ test('cors and forwarded middleware', async () => {
 });
 
 test('normalize redirects index and duplicate slash paths', async () => {
-    const server = Server(options);
+    const server = Server({ port });
     server.use(Normalize());
 
     await server.start();
-    const boundPort = getPort(server);
-    const result = await request('GET', '/docs//index.html', undefined, {}, boundPort);
+    const result = await request('GET', '/docs//index.html', undefined, {});
     await server.stop();
 
     assert(result.status === 301);
-    assert(result.headers.location === `http://127.0.0.1:${boundPort}/docs`);
+    assert(result.headers.location === `https://127.0.0.1:${port}/docs`);
 });
 
 test('method routing does not invoke a different method route', async () => {
-    const server = Server(options);
+    const server = Server({ port });
 
     server.get('/method', (context) => context.ok('get'));
     server.post('/method', (context) => context.ok('post'));
 
     await server.start();
-    const boundPort = getPort(server);
-    const getResult = await request('GET', '/method', undefined, {}, boundPort);
-    const postResult = await request('POST', '/method', undefined, {}, boundPort);
+    const getResult = await request('GET', '/method', undefined, {});
+    const postResult = await request('POST', '/method', undefined, {});
     await server.stop();
 
     assert(getResult.text === 'get');
     assert(postResult.text === 'post');
 });
 
-test('not found route leaves an empty successful response', async () => {
-    const server = Server(options);
+test('not found', async () => {
+    const server = Server({ port });
 
     await server.start();
-    const result = await request('GET', '/missing', undefined, {}, getPort(server));
+    const result = await request('GET', '/missing', undefined, {});
     await server.stop();
 
-    assert(result.status === 200);
-    assert(result.text === '');
+    assert(result.status === 404);
+    assert(result.text === '{ "message": "Not Found" }');
 });
 
 test('media lookup covers documents, images, and archives', () => {

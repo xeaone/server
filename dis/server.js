@@ -40,23 +40,25 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
                     await handler.handle(context);
                 }
             }
-            if (!response.writableEnded) {
-                return context.end();
+            if (!response.headersSent && !response.writableEnded) {
+                response.writeHead(404);
+                response.end(`{ "message": "Not Found" }`);
+            }
+            else if (!response.writableEnded) {
+                response.end();
             }
         }
-        catch (error) {
-            const serverError = error instanceof Error ? error : new Error(String(error));
-            const code = 'code' in serverError && typeof serverError.code === 'number' ? serverError.code : 500;
-            const message = 'message' in serverError && typeof serverError.message === 'string'
-                ? serverError.message
-                : 'Internal Server Error';
+        catch (e) {
+            const error = e instanceof Error ? e : new Error(String(e));
+            const code = 'code' in error && typeof error.code === 'number' ? error.code : 500;
+            const message = 'message' in error ? error.message : 'Internal Server Error';
             console.error(`${request.method} ${request.url}`);
-            console.error(serverError);
+            console.error(error);
             if (!response.headersSent) {
                 response.writeHead(code, { 'Content-Type': 'application/json' });
             }
             if (!response.writableEnded) {
-                response.end(`{ message: ${message} }`);
+                response.end(`{ "message": "${message}" }`);
             }
         }
     });
@@ -119,10 +121,7 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
         start() {
             return new Promise((resolve, reject) => {
                 instance.on('error', (error) => reject(error));
-                instance.listen(port, hostname, () => {
-                    const address = instance.address();
-                    resolve(address);
-                });
+                instance.listen(port, hostname, () => resolve());
             });
         },
         stop() {

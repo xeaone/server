@@ -23,7 +23,7 @@ declare const Server: ({ key, cert, port, version, hostname, ...options }?: {
     trace(path: string, ...handles: Handle[]): /*elided*/ any;
     any(path: string, ...handles: Handle[]): /*elided*/ any;
     /** server controls */
-    start(): Promise<unknown>;
+    start(): Promise<void>;
     stop(): Promise<void>;
 };
 export default Server;

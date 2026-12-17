@@ -63,7 +63,6 @@ server.get('/error', () => {
 
 server.get('/*', file);
 
-const result = await server.start();
-console.log(result);
+await server.start();
 
-// console.log(`listening: ${port}`);
+console.log(`listening: https://127.0.0.1:${8080}`);
