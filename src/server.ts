@@ -109,7 +109,7 @@ const Server = ({
         },
         /** handle for any method or any url pattern  */
         // exclude: [METHOD: string, PATH: string][]
-        use(handle: Handle, exclude: Exclude): void {
+        use(handle: Handle, exclude?: Exclude): void {
             this.add('*', '*', [handle]);
         },
         /** http method based handlers */
