@@ -1,5 +1,12 @@
+import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
+import type { Server as HttpsServer } from 'node:https';
 import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import type { Body, Head, Method, Code } from './types.ts';
+type ContextRequest = Omit<IncomingMessage, 'method' | 'url'> & {
+    method: string;
+    url: string;
+    stream?: Http2ServerRequest['stream'];
+};
 export default class Context {
     #private;
     /**
@@ -17,16 +24,35 @@ export default class Context {
     /**
      * reference to the Node Http2Server
      */
-    get instance(): Http2SecureServer<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse, typeof Http2ServerRequest, typeof Http2ServerResponse> | Http2Server<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse, typeof Http2ServerRequest, typeof Http2ServerResponse>;
+    get instance(): Http2SecureServer<typeof IncomingMessage, typeof ServerResponse, typeof Http2ServerRequest, typeof Http2ServerResponse> | Http2Server<typeof IncomingMessage, typeof ServerResponse, typeof Http2ServerRequest, typeof Http2ServerResponse> | HttpServer<typeof IncomingMessage, typeof ServerResponse> | HttpsServer<typeof IncomingMessage, typeof ServerResponse>;
     /**
      * reference to the Node Http2ServerRequest
      */
-    get request(): Http2ServerRequest;
+    get request(): ContextRequest;
     /**
      * reference to the Node Http2ServerResponse
      */
-    get response(): Http2ServerResponse<Http2ServerRequest>;
-    constructor(request: Http2ServerRequest, response: Http2ServerResponse, instance: Http2Server);
+    get response(): ServerResponse;
+    constructor(request: IncomingMessage | Http2ServerRequest, response: ServerResponse | Http2ServerResponse, instance: HttpServer | HttpsServer | Http2Server | Http2SecureServer);
+    /**
+     * creates a response redirect
+     */
+    redirect(url: string): this;
+    /**
+     * sets the response status code
+     */
+    code(code: Code): this;
+    /**
+     * sets the response headers
+     */
+    head(head: Head): this;
+    end(code?: Code, body?: Body, head?: Head): Promise<void>;
+    /**
+     * @description A template tag for returning an html Response.
+     * @param strings
+     * @param variables
+     */
+    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void>;
     /** 100 */
     continue(body?: Body, head?: Head): Promise<void>;
     switchingProtocols(body?: Body, head?: Head): Promise<void>;
@@ -94,24 +120,6 @@ export default class Context {
     loopDetected(body?: Body, head?: Head): Promise<void>;
     notExtended(body?: Body, head?: Head): Promise<void>;
     networkAuthenticationRequired(body?: Body, head?: Head): Promise<void>;
-    /**
-     * creates a response redirect
-     */
-    redirect(url: string): this;
-    /**
-     * sets the response status code
-     */
-    code(code: Code): this;
-    /**
-     * sets the response headers
-     */
-    head(head: Head): this;
-    end(code?: Code, body?: Body, head?: Head): Promise<void>;
-    /**
-     * @description A template tag for returning an html Response.
-     * @param strings
-     * @param variables
-     */
-    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void>;
 }
+export {};
 //# sourceMappingURL=context.d.ts.map

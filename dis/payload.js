@@ -4,7 +4,7 @@ export default function Payload(options) {
     const methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
     return async (context) => {
         let payload;
-        const hasBody = !context.request.stream.endAfterHeaders;
+        const hasBody = !context.request?.stream?.endAfterHeaders;
         if (!hasBody)
             return;
         const contentType = context.request.headers['content-type'] || '';

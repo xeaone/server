@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { get as httpGet } from 'node:http';
 import { connect } from 'node:http2';
 import test from 'node:test';
 
@@ -65,6 +66,26 @@ test('get', async () => {
     await server.stop();
 
     assert(result.status === 200);
+});
+
+test('http1 protocol', async () => {
+    const server = Server({ ...options, protocol: 'http1' });
+    server.get('/', (context) => context.ok('http1'));
+
+    await server.start();
+    const result = await new Promise<{ status: number | undefined; text: string }>((resolve, reject) => {
+        httpGet(`http://127.0.0.1:${getPort(server)}/`, (response) => {
+            const chunks: Buffer[] = [];
+            response.on('data', (chunk: Buffer) => chunks.push(chunk));
+            response.on('end', () =>
+                resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString() })
+            );
+        }).on('error', reject);
+    });
+    await server.stop();
+
+    assert(result.status === 200);
+    assert(result.text === 'http1');
 });
 
 test('post', async () => {

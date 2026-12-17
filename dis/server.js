@@ -1,25 +1,45 @@
 import { readFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { resolve } from 'node:path';
-import { createSecureServer, createServer } from 'node:http2';
+import { createSecureServer, createServer as createHttp2Server } from 'node:http2';
 import Context from './context.js';
 const Server = (options = {}) => {
     const handlers = [];
     const port = options?.port ?? 0;
     const hostname = options?.hostname ?? '0.0.0.0';
+    const protocol = options.protocol ?? (options.key || options.cert ? 'https2' : 'http2');
+    const secure = protocol === 'https1' || protocol === 'https2';
+    const hasCredentials = Boolean(options.key || options.cert);
+    if (Boolean(options.key) !== Boolean(options.cert))
+        throw new Error('Server - key requires cert');
+    if (secure && !hasCredentials)
+        throw new Error('Server - HTTPS protocol requires key and cert');
+    if (!secure && hasCredentials)
+        throw new Error('Server - key and cert require HTTPS protocol');
     if (options.key) {
-        if (!options.cert)
-            throw new Error('Server - key requires cert');
         options.key = readFileSync(resolve(import.meta.dirname, options.key), 'utf8');
     }
     if (options.cert) {
-        if (!options.key)
-            throw new Error('Server - cert requires key');
         options.cert = readFileSync(resolve(import.meta.dirname, options.cert), 'utf8');
     }
-    const secure = options.key && options.cert;
-    const instance = secure
-        ? createSecureServer(options)
-        : createServer(options);
+    const serverOptions = { ...options };
+    delete serverOptions.protocol;
+    let instance;
+    switch (protocol) {
+        case 'http1':
+            instance = createHttpServer(serverOptions);
+            break;
+        case 'https1':
+            instance = createHttpsServer(serverOptions);
+            break;
+        case 'http2':
+            instance = createHttp2Server(serverOptions);
+            break;
+        case 'https2':
+            instance = createSecureServer(serverOptions);
+            break;
+    }
     instance.on('request', async (request, response) => {
         try {
             const context = new Context(request, response, instance);

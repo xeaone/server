@@ -1,4 +1,6 @@
 import { pipeline } from 'node:stream/promises';
+import { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { Readable } from 'node:stream';
 import media from './media.js';
 export default class Context {
     #url;
@@ -52,14 +54,137 @@ export default class Context {
         return this.#response;
     }
     constructor(request, response, instance) {
-        const scheme = request.headers[':scheme'] || 'https';
-        const authority = request.headers[':authority'] || request.headers.host || 'localhost';
-        const url = new URL(request.url, `${scheme}://${authority}`);
+        const schemeHeader = request.headers[':scheme'];
+        const scheme = (Array.isArray(schemeHeader) ? schemeHeader[0] : schemeHeader) ??
+            ('encrypted' in request.socket && request.socket.encrypted ? 'https' : 'http');
+        const authorityHeader = request.headers[':authority'] ?? request.headers.host;
+        const authority = (Array.isArray(authorityHeader) ? authorityHeader[0] : authorityHeader) ?? 'localhost';
+        const url = new URL(request.url ?? '/', `${scheme}://${authority}`);
         this.#request = request;
         this.#response = response;
         this.#instance = instance;
         this.#url = Object.freeze(url);
         this.#method = request.method;
+    }
+    /**
+     * creates a response redirect
+     */
+    redirect(url) {
+        this.#response.writeHead(302, { Location: url });
+        this.#response.end();
+        return this;
+    }
+    /**
+     * sets the response status code
+     */
+    code(code) {
+        this.#response.statusCode = code;
+        return this;
+    }
+    /**
+     * sets the response headers
+     */
+    head(head) {
+        Object.entries(head).forEach(([name, value]) => {
+            if (value) {
+                this.#response.setHeader(name, value);
+            }
+            else {
+                this.#response.removeHeader(name);
+            }
+        });
+        return this;
+    }
+    async end(code, body, head) {
+        if (code) {
+            this.#response.statusCode = code;
+        }
+        else {
+            code = this.#response.statusCode;
+        }
+        if (head) {
+            Object.entries(head).forEach(([name, value]) => {
+                if (value) {
+                    this.#response.setHeader(name, value);
+                }
+                else {
+                    this.#response.removeHeader(name);
+                }
+            });
+        }
+        // const etagHeader = this.#response.getHeader('etag');
+        // if (etagHeader) {
+        //     const etag = await calculate(body);
+        //     if (etag) {
+        //         this.#response.setHeader('etag', etag);
+        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
+        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
+        //             code = 304;
+        //             body = undefined;
+        //             this.#response.statusCode = code;
+        //         }
+        //     }
+        // }
+        // https://fetch.spec.whatwg.org/#statuses
+        // status codes that require no body
+        if (code !== 101 &&
+            code !== 103 &&
+            code !== 204 &&
+            code !== 205 &&
+            code !== 304 &&
+            // body !== null &&
+            body !== undefined) {
+            if (body instanceof Readable) {
+                // } else
+                // if (body instanceof WebReadableStream) {
+                //     console.log('web readable stream');
+                //     await pipeline(body, this.#response);
+                await pipeline(Readable.toWeb(body), this.#response);
+                // } else if (body instanceof ReadableStream) {
+            }
+            else if (body instanceof WebReadableStream) {
+                console.log('node readable stream');
+                // await pipeline(body, this.#response);
+                await pipeline(body, this.#response);
+            }
+            else if (body instanceof Blob) {
+                this.#response.setHeader('content-type', body.type);
+                await pipeline(body.stream(), this.#response);
+            }
+            else if (ArrayBuffer.isView(body)) {
+                const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+                this.#response.write(bytes);
+            }
+            else if (body instanceof ArrayBuffer) {
+                const bytes = new Uint8Array(body);
+                this.#response.write(bytes);
+            }
+            else if (typeof body === 'string') {
+                this.#response.write(body);
+            }
+            else if (typeof body === 'object') {
+                this.#response.setHeader('content-type', media('json'));
+                this.#response.write(JSON.stringify(body));
+            }
+            else {
+                this.#response.write(`${body}`);
+            }
+        }
+        this.#response.end();
+    }
+    /**
+     * @description A template tag for returning an html Response.
+     * @param strings
+     * @param variables
+     */
+    html(strings, ...variables) {
+        let body = '';
+        const length = strings.length;
+        for (let index = 0; index < length; index++) {
+            body += strings[index] ?? '';
+            body += variables[index] ?? '';
+        }
+        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
     }
     /** 100 */
     continue(body, head) {
@@ -251,116 +376,6 @@ export default class Context {
     }
     networkAuthenticationRequired(body, head) {
         return this.end(511, body, head);
-    }
-    /**
-     * creates a response redirect
-     */
-    redirect(url) {
-        this.#response.writeHead(302, { Location: url });
-        this.#response.end();
-        return this;
-    }
-    /**
-     * sets the response status code
-     */
-    code(code) {
-        this.#response.statusCode = code;
-        return this;
-    }
-    /**
-     * sets the response headers
-     */
-    head(head) {
-        Object.entries(head).forEach(([name, value]) => {
-            if (value) {
-                this.#response.setHeader(name, value);
-            }
-            else {
-                this.#response.removeHeader(name);
-            }
-        });
-        return this;
-    }
-    async end(code, body, head) {
-        if (code) {
-            this.#response.statusCode = code;
-        }
-        else {
-            code = this.#response.statusCode;
-        }
-        if (head) {
-            Object.entries(head).forEach(([name, value]) => {
-                if (value) {
-                    this.#response.setHeader(name, value);
-                }
-                else {
-                    this.#response.removeHeader(name);
-                }
-            });
-        }
-        // const etagHeader = this.#response.getHeader('etag');
-        // if (etagHeader) {
-        //     const etag = await calculate(body);
-        //     if (etag) {
-        //         this.#response.setHeader('etag', etag);
-        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
-        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-        //             code = 304;
-        //             body = undefined;
-        //             this.#response.statusCode = code;
-        //         }
-        //     }
-        // }
-        // https://fetch.spec.whatwg.org/#statuses
-        // status codes that require no body
-        if (code !== 101 &&
-            code !== 103 &&
-            code !== 204 &&
-            code !== 205 &&
-            code !== 304 &&
-            // body !== null &&
-            body !== undefined) {
-            if (body instanceof ReadableStream) {
-                await pipeline(body, this.#response);
-            }
-            else if (body instanceof Blob) {
-                this.#response.setHeader('content-type', body.type);
-                await pipeline(body.stream(), this.#response);
-            }
-            else if (ArrayBuffer.isView(body)) {
-                const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
-                this.#response.write(bytes);
-            }
-            else if (body instanceof ArrayBuffer) {
-                const bytes = new Uint8Array(body);
-                this.#response.write(bytes);
-            }
-            else if (typeof body === 'string') {
-                this.#response.write(body);
-            }
-            else if (typeof body === 'object') {
-                this.#response.setHeader('content-type', media('json'));
-                this.#response.write(JSON.stringify(body));
-            }
-            else {
-                this.#response.write(`${body}`);
-            }
-        }
-        this.#response.end();
-    }
-    /**
-     * @description A template tag for returning an html Response.
-     * @param strings
-     * @param variables
-     */
-    html(strings, ...variables) {
-        let body = '';
-        const length = strings.length;
-        for (let index = 0; index < length; index++) {
-            body += strings[index] ?? '';
-            body += variables[index] ?? '';
-        }
-        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
     }
 }
 //# sourceMappingURL=context.js.map

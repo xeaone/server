@@ -1,47 +1,67 @@
 import { readFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import { createSecureServer, createServer as createHttp2Server } from 'node:http2';
+
 import { resolve } from 'node:path';
-// import http from 'node:http';
-// import https from 'node:https';
-import { createSecureServer, createServer } from 'node:http2';
-import type { SecureServerOptions, ServerOptions } from 'node:http2';
-import type { AddressInfo } from 'node:net';
 
+import type {
+    Handle,
+    Handler,
+    Methods,
+    NodeRequest,
+    NodeResponse,
+    NodeServer,
+    NodeServerOptions
+} from './types.ts';
 import Context from './context.ts';
-import type { Handle, Handler, Methods } from './types.ts';
 
-// protocol?: 'http1' | 'https1' | 'http2' | 'https2';
 const Server = (
     options: {
         port?: number;
         hostname?: string;
         key?: string;
         cert?: string;
-    } & SecureServerOptions &
-        ServerOptions = {}
+        protocol?: 'http1' | 'https1' | 'http2' | 'https2';
+    } & NodeServerOptions = {}
 ) => {
     const handlers: Handler[] = [];
     const port = options?.port ?? 0;
     const hostname = options?.hostname ?? '0.0.0.0';
 
+    const protocol = options.protocol ?? (options.key || options.cert ? 'https2' : 'http2');
+    const secure = protocol === 'https1' || protocol === 'https2';
+    const hasCredentials = Boolean(options.key || options.cert);
+
+    if (Boolean(options.key) !== Boolean(options.cert)) throw new Error('Server - key requires cert');
+    if (secure && !hasCredentials) throw new Error('Server - HTTPS protocol requires key and cert');
+    if (!secure && hasCredentials) throw new Error('Server - key and cert require HTTPS protocol');
+
     if (options.key) {
-        if (!options.cert) throw new Error('Server - key requires cert');
         options.key = readFileSync(resolve(import.meta.dirname, options.key), 'utf8');
     }
 
     if (options.cert) {
-        if (!options.key) throw new Error('Server - cert requires key');
         options.cert = readFileSync(resolve(import.meta.dirname, options.cert), 'utf8');
     }
 
-    const secure = options.key && options.cert;
+    let instance: NodeServer;
+    switch (protocol) {
+        case 'http1':
+            instance = createHttpServer(options);
+            break;
+        case 'https1':
+            instance = createHttpsServer(options);
+            break;
+        case 'http2':
+            instance = createHttp2Server(options);
+            break;
+        case 'https2':
+            instance = createSecureServer(options);
+            break;
+    }
 
-    const instance = secure
-        ? createSecureServer(options as SecureServerOptions)
-        : createServer(options as ServerOptions);
-
-    // const instance = http.createServer(options);
-
-    instance.on('request', async (request, response) => {
+    instance.on('request', async (request: NodeRequest, response: NodeResponse) => {
         try {
             const context = new Context(request, response, instance);
 
@@ -72,9 +92,13 @@ const Server = (
             console.error(`${request.method} ${request.url}`);
             console.error(serverError);
 
-            response.statusCode = code;
-            response.setHeader('Content-Type', 'application/json');
-            response.end(`{ message: ${message} }`);
+            if (!response.headersSent) {
+                response.writeHead(code, { 'Content-Type': 'application/json' });
+            }
+
+            if (!response.writableEnded) {
+                response.end(`{ message: ${message} }`);
+            }
         }
     });
 

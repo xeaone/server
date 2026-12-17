@@ -1,4 +1,3 @@
-import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 import { pipeline } from 'node:stream/promises';
 
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
@@ -6,14 +5,14 @@ import { Readable } from 'node:stream';
 
 import media from './media.ts';
 // import { calculate, ifNoneMatch } from './tools.ts';
-import type { Body, Head, Method, Code } from './types.ts';
+import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
 
 export default class Context {
     #url: URL;
     #method: Method;
-    #request: Http2ServerRequest;
-    #response: Http2ServerResponse;
-    #instance: Http2Server | Http2SecureServer;
+    #instance: NodeServer;
+    #request: NodeRequest;
+    #response: NodeResponse;
 
     /**
      * defines a middleware reference
@@ -57,21 +56,26 @@ export default class Context {
     /**
      * reference to the Node Http2ServerRequest
      */
-    get request() {
+    get request(): NodeRequest {
         return this.#request;
     }
 
     /**
      * reference to the Node Http2ServerResponse
      */
-    get response() {
+    get response(): NodeResponse {
         return this.#response;
     }
 
-    constructor(request: Http2ServerRequest, response: Http2ServerResponse, instance: Http2Server) {
-        const scheme = request.headers[':scheme'] || 'https';
-        const authority = request.headers[':authority'] || request.headers.host || 'localhost';
-        const url = new URL(request.url, `${scheme}://${authority}`);
+    constructor(request: NodeRequest, response: NodeResponse, instance: NodeServer) {
+        const schemeHeader = request.headers[':scheme'];
+        const scheme =
+            (Array.isArray(schemeHeader) ? schemeHeader[0] : schemeHeader) ??
+            ('encrypted' in request.socket && request.socket.encrypted ? 'https' : 'http');
+        const authorityHeader = request.headers[':authority'] ?? request.headers.host;
+        const authority =
+            (Array.isArray(authorityHeader) ? authorityHeader[0] : authorityHeader) ?? 'localhost';
+        const url = new URL(request.url ?? '/', `${scheme}://${authority}`);
 
         this.#request = request;
         this.#response = response;
@@ -84,7 +88,8 @@ export default class Context {
      * creates a response redirect
      */
     redirect(url: string): this {
-        this.#response.writeHead(302, { Location: url });
+        this.#response.statusCode = 302;
+        this.#response.setHeader('Location', url);
         this.#response.end();
         return this;
     }
@@ -158,15 +163,27 @@ export default class Context {
                 // if (body instanceof WebReadableStream) {
                 //     console.log('web readable stream');
                 //     await pipeline(body, this.#response);
-                await pipeline(Readable.toWeb(body), this.#response);
+                await pipeline(Readable.toWeb(body), this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
                 // } else if (body instanceof ReadableStream) {
             } else if (body instanceof WebReadableStream) {
                 console.log('node readable stream');
                 // await pipeline(body, this.#response);
-                await pipeline(body, this.#response);
+                await pipeline(body, this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
             } else if (body instanceof Blob) {
                 this.#response.setHeader('content-type', body.type);
-                await pipeline(body.stream(), this.#response);
+                await pipeline(body.stream(), this.#response).catch((error) => {
+                    if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') {
+                        throw error;
+                    }
+                });
             } else if (ArrayBuffer.isView(body)) {
                 const bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
                 this.#response.write(bytes);

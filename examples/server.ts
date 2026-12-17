@@ -18,6 +18,7 @@ const server = Server({
     port: 8080,
     key: '../key.pem',
     cert: '../cert.pem'
+    // protocol: 'http1'
 });
 
 // payload.post('/*', true);

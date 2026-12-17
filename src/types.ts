@@ -1,3 +1,8 @@
+import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
+import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
+import type { SecureServerOptions, ServerOptions } from 'node:http2';
+import type { Server as HttpsServer } from 'node:https';
+
 import type Context from './context.ts';
 
 export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
@@ -67,3 +72,7 @@ export type Method =
 //     session: Session,
 //     normalize: Normalize,
 // }
+export type NodeRequest = Http2ServerRequest & IncomingMessage;
+export type NodeResponse = Http2ServerResponse & ServerResponse;
+export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
+export type NodeServerOptions = SecureServerOptions & ServerOptions;
