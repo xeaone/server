@@ -1,14 +1,20 @@
-import { createReadStream } from 'node:fs';
-// import { Readable } from 'node:stream';
-// import { createHash } from 'node:crypto';
+import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
-import { stat } from 'node:fs/promises';
+import { entry } from './variables.js';
 import media from './media.js';
-const fileStat = async (path) => {
-    return stat(path)
-        .then((stat) => (stat.isFile() ? stat : null))
-        .catch(() => null);
+const fileStat = (path) => {
+    try {
+        return statSync(path);
+    }
+    catch {
+        return null;
+    }
 };
+// const fileStat = async (path: string) => {
+//     return stat(path)
+//         .then((stat) => (stat.isFile() ? stat : null))
+//         .catch(() => null);
+// };
 // const tag = (stats: Stats): string => {
 //     const content = `${stats.size}:${stats.mtime.getTime()}`;
 //     const buffer = Buffer.from(content);
@@ -42,7 +48,7 @@ const parseRange = function (range, size) {
         }
     }
 };
-const send = async (context, path, stats) => {
+const send = (context, path, stats) => {
     const contentType = media(path) ?? media('application/octet-stream');
     // date header if access timestamp is available
     if (stats.atime)
@@ -88,7 +94,14 @@ export default function File(options) {
     if (!options?.path)
         throw new Error('File - root required');
     const spa = options?.spa ?? false;
-    const root = resolve(options?.path ?? '');
+    const root = resolve(entry, options.path);
+    const index = resolve(entry, options.path, 'index.html');
+    const rootStats = fileStat(root);
+    if (!rootStats)
+        throw new Error(`File - root path is not found: ${root}`);
+    const indexStats = fileStat(index);
+    if (!indexStats)
+        throw new Error(`File - index.html not found: ${index}`);
     return async (context) => {
         const { pathname } = context.url;
         let path = pathname;
@@ -104,17 +117,17 @@ export default function File(options) {
         if (!extension) {
             path = join(path, 'index.html');
         }
-        const originalStats = await fileStat(path);
+        const originalStats = fileStat(path);
         if (originalStats) {
             return send(context, path, originalStats);
         }
         // if there is an extension and it is not an index.html return not found
         if (!path.endsWith('index.html') && path.includes('.')) {
-            return context.notFound('not found');
+            return context.notFound();
         }
         if (spa) {
             const rootIndexPath = join(root, 'index.html');
-            const rootIndexStats = await fileStat(rootIndexPath);
+            const rootIndexStats = fileStat(rootIndexPath);
             if (rootIndexStats) {
                 return send(context, rootIndexPath, rootIndexStats);
             }

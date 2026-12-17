@@ -162,7 +162,7 @@ const Server = ({
                 instance.on('error', (error) => reject(error));
                 instance.close(() => resolve());
             });
-        }
+        },
     };
 };
 

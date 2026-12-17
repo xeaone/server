@@ -1,13 +1,12 @@
-import { access } from 'node:fs';
 import type Context from './context.ts';
 
 export default function Cors({
-    origin,
     age,
-    credentials,
+    origin,
     expose,
     headers,
-    methods
+    methods,
+    credentials,
 }: {
     age?: string;
     origin?: string;
@@ -32,7 +31,7 @@ export default function Cors({
             'access-control-max-age': age,
             'access-control-allow-origin': origin,
             'access-control-allow-methods': methods,
-            'access-control-allow-headers': headers
+            'access-control-allow-headers': headers,
         });
 
         if (context.method !== 'OPTIONS') return;

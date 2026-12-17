@@ -1,3 +1,6 @@
+import { realpathSync } from 'node:fs';
+import { dirname } from 'node:path';
+export const entry = dirname(realpathSync(process.argv[1]));
 export const methods = [
     // upper
     'GET',

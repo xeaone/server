@@ -60,7 +60,12 @@ export const Codes = {
     InsufficientStorage: 507,
     LoopDetected: 508,
     NotExtended: 510,
-    NetworkAuthenticationRequired: 511
+    NetworkAuthenticationRequired: 511,
 } as const;
 
-export default Codes;
+type CodesKey = keyof typeof Codes;
+type CodesObject = typeof Codes;
+
+export default (code: CodesKey | string): CodesObject[CodesKey] => {
+    return Codes[code as CodesKey] ?? 0;
+};

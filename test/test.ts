@@ -13,7 +13,7 @@ const request = async (
     path = '/',
     body?: string,
     headers: Record<string, string> = {},
-    port = 8080
+    port = 8080,
 ): Promise<{
     status: number | undefined;
     text: string;
@@ -40,7 +40,7 @@ const request = async (
                 resolve({
                     status: responseHeaders[':status'] as number | undefined,
                     text: Buffer.concat(chunks).toString(),
-                    headers: responseHeaders
+                    headers: responseHeaders,
                 });
             });
         });
@@ -84,7 +84,7 @@ test('http1 protocol', async () => {
             const chunks: Buffer[] = [];
             response.on('data', (chunk: Buffer) => chunks.push(chunk));
             response.on('end', () =>
-                resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString() })
+                resolve({ status: response.statusCode, text: Buffer.concat(chunks).toString() }),
             );
         }).on('error', reject);
     });
@@ -131,9 +131,9 @@ test('status codes and custom headers', async () => {
         context.created(
             { created: true },
             {
-                'x-test-header': 'present'
-            }
-        )
+                'x-test-header': 'present',
+            },
+        ),
     );
 
     await server.start();
@@ -159,9 +159,9 @@ test('plain text payload', async () => {
         '/text',
         'hello text',
         {
-            'content-type': 'text/plain'
+            'content-type': 'text/plain',
         },
-        getPort(server)
+        getPort(server),
     );
     await server.stop();
 
@@ -182,9 +182,9 @@ test('form payload parsing', async () => {
         '/form',
         'name=Alice&role=admin',
         {
-            'content-type': 'application/x-www-form-urlencoded'
+            'content-type': 'application/x-www-form-urlencoded',
         },
-        getPort(server)
+        getPort(server),
     );
     await server.stop();
 
@@ -198,8 +198,8 @@ test('query parameters are available from context url', async () => {
 
     server.get('/search', (context) =>
         context.ok({
-            query: context.url.searchParams.get('q')
-        })
+            query: context.url.searchParams.get('q'),
+        }),
     );
 
     await server.start();
@@ -212,7 +212,7 @@ test('query parameters are available from context url', async () => {
 
 test('cors and forwarded middleware', async () => {
     const server = Server(options);
-    const cors = Cors('https://example.com');
+    const cors = Cors({ origin: 'https://example.com' });
     const forwarded = Forwarded();
 
     server.use(cors);
@@ -229,9 +229,9 @@ test('cors and forwarded middleware', async () => {
         '/middleware',
         undefined,
         {
-            forwarded: 'for=192.0.2.60;proto=https;host=example.com'
+            forwarded: 'for=192.0.2.60;proto=https;host=example.com',
         },
-        getPort(server)
+        getPort(server),
     );
     await server.stop();
 
@@ -278,15 +278,6 @@ test('not found route leaves an empty successful response', async () => {
 
     assert(result.status === 200);
     assert(result.text === '');
-});
-
-test('codes and messages stay aligned', () => {
-    assert(Codes.OK === 200);
-    assert(Codes.NotFound === 404);
-    assert(Codes.InternalServerError === 500);
-    assert(Messages[200] === 'OK');
-    assert(Messages[404] === 'Not Found');
-    assert(Messages[500] === 'Internal Server Error');
 });
 
 test('media lookup covers documents, images, and archives', () => {

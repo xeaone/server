@@ -60,7 +60,9 @@ export const Codes = {
     InsufficientStorage: 507,
     LoopDetected: 508,
     NotExtended: 510,
-    NetworkAuthenticationRequired: 511
+    NetworkAuthenticationRequired: 511,
 };
-export default Codes;
+export default (code) => {
+    return Codes[code] ?? 0;
+};
 //# sourceMappingURL=codes.js.map

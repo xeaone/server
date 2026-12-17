@@ -62,5 +62,8 @@ export declare const Messages: {
     readonly 510: 'Not Extended';
     readonly 511: 'Network Authentication Required';
 };
-export default Messages;
+type MessagesKey = keyof typeof Messages;
+type MessagesObject = typeof Messages;
+export default _default;
+declare function _default(code: MessagesKey | number): MessagesObject[MessagesKey];
 //# sourceMappingURL=messages.d.ts.map

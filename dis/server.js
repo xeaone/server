@@ -4,14 +4,15 @@ import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createSecureServer as createHttps2Server, createServer as createHttp2Server } from 'node:http2';
 import Context from './context.js';
+import { entry } from './variables.js';
 const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.0', ...options } = {}) => {
     const handlers = [];
     const secure = !!key && !!cert;
     if (key) {
-        key = readFileSync(resolve(import.meta.dirname, key), 'utf8');
+        key = readFileSync(resolve(entry, key), 'utf8');
     }
     if (cert) {
-        cert = readFileSync(resolve(import.meta.dirname, cert), 'utf8');
+        cert = readFileSync(resolve(entry, cert), 'utf8');
     }
     const instance = secure && version === 2
         ? createHttps2Server({ key, cert, ...options })
@@ -30,8 +31,10 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
                     break;
                 }
                 else {
-                    if (handler.method !== 'any' && handler.method.toUpperCase() !== context.method)
+                    if (!['any', 'ANY'].includes(handler.method) &&
+                        handler.method.toUpperCase() !== context.method.toUpperCase()) {
                         continue;
+                    }
                     if (!handler.pattern.test(context.url))
                         continue;
                     await handler.handle(context);
@@ -65,7 +68,7 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
         },
         /** handle for any method or any path  */
         use(...handles) {
-            this.add('any', '*', handles);
+            this.add('any', '/*', handles);
         },
         /** http method based handlers */
         get(path, ...handles) {
@@ -127,7 +130,7 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
                 instance.on('error', (error) => reject(error));
                 instance.close(() => resolve());
             });
-        }
+        },
     };
 };
 export default Server;

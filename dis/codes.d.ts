@@ -62,5 +62,8 @@ export declare const Codes: {
     readonly NotExtended: 510;
     readonly NetworkAuthenticationRequired: 511;
 };
-export default Codes;
+type CodesKey = keyof typeof Codes;
+type CodesObject = typeof Codes;
+export default _default;
+declare function _default(code: CodesKey | string): CodesObject[CodesKey];
 //# sourceMappingURL=codes.d.ts.map

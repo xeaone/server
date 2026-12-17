@@ -1,6 +1,7 @@
-import { pipeline } from 'node:stream/promises';
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
+import Messages from './messages.js';
 import media from './media.js';
 export default class Context {
     #url;
@@ -14,15 +15,6 @@ export default class Context {
     define(name, value) {
         Object.defineProperty(this, name, { enumerable: true, configurable: false, value });
     }
-    // get<K extends keyof Tools>(name: K): Tools[K];
-    // get<T>(name: string): T;
-    // get(name: string): unknown {
-    //     return this.#tool[name];
-    // }
-    // set(name: string, value: unknown): void {
-    //     if (name in this.#tool) return;
-    //     Object.defineProperty(this.#tool, name, { enumerable: true, value });
-    // }
     /**
      * the request url
      */
@@ -54,12 +46,17 @@ export default class Context {
         return this.#response;
     }
     constructor(request, response, instance) {
-        const schemeHeader = request.headers[':scheme'];
-        const scheme = (Array.isArray(schemeHeader) ? schemeHeader[0] : schemeHeader) ??
-            ('encrypted' in request.socket && request.socket.encrypted ? 'https' : 'http');
-        const authorityHeader = request.headers[':authority'] ?? request.headers.host;
-        const authority = (Array.isArray(authorityHeader) ? authorityHeader[0] : authorityHeader) ?? 'localhost';
-        const url = new URL(request.url ?? '/', `${scheme}://${authority}`);
+        const encrypted = 'encrypted' in request.socket && request.socket.encrypted;
+        const authority = request.headers[':authority'];
+        const scheme = request.headers[':scheme'];
+        const host = request.headers.host;
+        const port = request.socket.localPort;
+        const address = request.socket.localAddress;
+        // const forwardedFor = request.headers['x-forwarded-for'];
+        // const forwardedProto = request.headers['x-forwarded-proto'];
+        const url = new URL(request.url ?? '/', 'http://localhost/');
+        url.host = authority || host || `${address}:${port}`;
+        url.protocol = scheme || encrypted ? 'https' : 'http';
         this.#request = request;
         this.#response = response;
         this.#instance = instance;
@@ -113,28 +110,9 @@ export default class Context {
                 }
             });
         }
-        // const etagHeader = this.#response.getHeader('etag');
-        // if (etagHeader) {
-        //     const etag = await calculate(body);
-        //     if (etag) {
-        //         this.#response.setHeader('etag', etag);
-        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
-        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-        //             code = 304;
-        //             body = undefined;
-        //             this.#response.statusCode = code;
-        //         }
-        //     }
-        // }
-        // https://fetch.spec.whatwg.org/#statuses
         // status codes that require no body
-        if (code !== 101 &&
-            code !== 103 &&
-            code !== 204 &&
-            code !== 205 &&
-            code !== 304 &&
-            // body !== null &&
-            body !== undefined) {
+        // https://fetch.spec.whatwg.org/#statuses
+        if (code !== 101 && code !== 103 && code !== 204 && code !== 205 && code !== 304) {
             if (body instanceof Readable) {
                 // } else
                 // if (body instanceof WebReadableStream) {
@@ -178,6 +156,10 @@ export default class Context {
             else if (typeof body === 'object') {
                 this.#response.setHeader('content-type', media('json'));
                 this.#response.write(JSON.stringify(body));
+            }
+            else if (body === undefined) {
+                this.#response.setHeader('content-type', media('json'));
+                this.#response.write(`{ "message": "${Messages(code)}" }`);
             }
             else {
                 this.#response.write(`${body}`);

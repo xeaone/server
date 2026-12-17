@@ -50,7 +50,7 @@ Options include:
 const server = Server({
     port: 8080,
     key: './key.pem',
-    cert: './cert.pem'
+    cert: './cert.pem',
 });
 
 server.use(...middleware);
@@ -112,8 +112,8 @@ import { Normalize } from '@xeaone/server';
 server.use(
     Normalize({
         www: true,
-        https: true
-    })
+        https: true,
+    }),
 );
 ```
 
@@ -139,8 +139,8 @@ import { Payload } from '@xeaone/server';
 server.use(
     Payload({
         parse: 'json',
-        methods: ['POST', 'PUT', 'PATCH']
-    })
+        methods: ['POST', 'PUT', 'PATCH'],
+    }),
 );
 
 server.post('/submit', (context) => {
@@ -190,8 +190,8 @@ const session = Session({
     secret: randomBytes(64).toString('base64url'),
     exclude: [
         ['get', '/*'],
-        ['post', '/sign-in', '/sign-up']
-    ]
+        ['post', '/sign-in', '/sign-up'],
+    ],
 });
 
 server.use(session);
@@ -243,20 +243,9 @@ server.use(
     Cache({
         public: true,
         maxAge: 3600,
-        mustRevalidate: true
-    })
+        mustRevalidate: true,
+    }),
 );
 ```
 
 Options include `maxAge`, `public`, `private`, `noStore`, `noCache`, and `mustRevalidate`.
-
-## Codes and Messages
-
-Status code and message constants are exported:
-
-```ts
-import { Codes, Messages } from '@xeaone/server';
-
-console.log(Codes.OK); // 200
-console.log(Messages[Codes.OK]); // OK
-```

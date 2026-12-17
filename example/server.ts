@@ -11,15 +11,15 @@ const file = File({ spa: true, path: './public' });
 const session = Session({
     exclude: [
         ['get', '/*'],
-        ['post', '/sign-in', '/sign-up']
+        ['post', '/sign-in', '/sign-up'],
     ],
-    secret: randomBytes(64).toString('base64url')
+    secret: randomBytes(64).toString('base64url'),
 });
 
 const server = Server({
     port: 8080,
     key: '../key.pem',
-    cert: '../cert.pem'
+    cert: '../cert.pem',
     // version: 2
 });
 
@@ -61,10 +61,7 @@ server.get('/error', () => {
     throw new Error('error');
 });
 
-server.get('/*', (context) => {
-    console.log('here', context.url.href);
-    return file(context);
-});
+server.get('/*', file);
 
 const result = await server.start();
 console.log(result);

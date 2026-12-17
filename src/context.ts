@@ -1,12 +1,12 @@
-import { pipeline } from 'node:stream/promises';
-
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 
-import media from './media.ts';
-// import { calculate, ifNoneMatch } from './tools.ts';
 import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
+
 import Messages from './messages.ts';
+import media from './media.ts';
+import type { AddressInfo } from 'node:net';
 
 export default class Context {
     #url: URL;
@@ -21,17 +21,6 @@ export default class Context {
     define(name: string, value: unknown) {
         Object.defineProperty(this, name, { enumerable: true, configurable: false, value });
     }
-
-    // get<K extends keyof Tools>(name: K): Tools[K];
-    // get<T>(name: string): T;
-    // get(name: string): unknown {
-    //     return this.#tool[name];
-    // }
-
-    // set(name: string, value: unknown): void {
-    //     if (name in this.#tool) return;
-    //     Object.defineProperty(this.#tool, name, { enumerable: true, value });
-    // }
 
     /**
      * the request url
@@ -69,29 +58,21 @@ export default class Context {
     }
 
     constructor(request: NodeRequest, response: NodeResponse, instance: NodeServer) {
-        const schemeHeader = request.headers[':scheme'];
+        const encrypted = 'encrypted' in request.socket && request.socket.encrypted;
+        const authority = request.headers[':authority'];
+        const scheme = request.headers[':scheme'];
+        const host = request.headers.host;
 
-        const scheme =
-            (Array.isArray(schemeHeader) ? schemeHeader[0] : schemeHeader) ??
-            ('encrypted' in request.socket && request.socket.encrypted ? 'https' : 'http');
+        const port = request.socket.localPort;
+        const address = request.socket.localAddress;
 
-        const authorityHeader = request.headers[':authority'] ?? request.headers.host;
+        // const forwardedFor = request.headers['x-forwarded-for'];
+        // const forwardedProto = request.headers['x-forwarded-proto'];
 
-        const authority =
-            (Array.isArray(authorityHeader) ? authorityHeader[0] : authorityHeader) ?? 'localhost';
+        const url = new URL(request.url ?? '/', 'http://localhost/');
 
-        const url = new URL(request.url ?? '/', `${scheme}://${authority}`);
-
-        //         const encrypted = 'encrypted' in request.socket && request.socket.encrypted;
-        // const authority = request.headers[':authority'] ?? request.headers.host;
-        // const scheme = request.headers[':scheme'];
-
-        // // console.log(instance.address());
-
-        // const host = (Array.isArray(authority) ? authority[0] : authority) ?? 'localhost';
-        // const protocol = (Array.isArray(scheme) ? scheme[0] : scheme) ?? (encrypted ? 'https' : 'http');
-        // const url = new URL(request.url ?? '/', `${protocol}://${host}`);
-        // // console.log(url);
+        url.host = authority || host || `${address}:${port}`;
+        url.protocol = scheme || encrypted ? 'https' : 'http';
 
         this.#request = request;
         this.#response = response;
@@ -149,31 +130,9 @@ export default class Context {
             });
         }
 
-        // const etagHeader = this.#response.getHeader('etag');
-        // if (etagHeader) {
-        //     const etag = await calculate(body);
-        //     if (etag) {
-        //         this.#response.setHeader('etag', etag);
-        //         const ifNoneMatchValue = this.#request.headers['if-none-match'];
-        //         if (!ifNoneMatch(ifNoneMatchValue, etag)) {
-        //             code = 304;
-        //             body = undefined;
-        //             this.#response.statusCode = code;
-        //         }
-        //     }
-        // }
-
-        // https://fetch.spec.whatwg.org/#statuses
         // status codes that require no body
-        if (
-            code !== 101 &&
-            code !== 103 &&
-            code !== 204 &&
-            code !== 205 &&
-            code !== 304
-            // body !== null &&
-            // body !== undefined
-        ) {
+        // https://fetch.spec.whatwg.org/#statuses
+        if (code !== 101 && code !== 103 && code !== 204 && code !== 205 && code !== 304) {
             if (body instanceof Readable) {
                 // } else
                 // if (body instanceof WebReadableStream) {
@@ -213,7 +172,7 @@ export default class Context {
                 this.#response.write(JSON.stringify(body));
             } else if (body === undefined) {
                 this.#response.setHeader('content-type', media('json'));
-                this.#response.write(`{ "message": "${Messages[code as keyof typeof Messages]}" }`);
+                this.#response.write(`{ "message": "${Messages(code)}" }`);
             } else {
                 this.#response.write(`${body}`);
             }
