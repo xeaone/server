@@ -98,8 +98,9 @@ const Server = ({
             handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
         /** handle for any method or any url pattern  */
-        use(...handles: Handle[]): void {
-            this.add('*', '*', handles);
+        // exclude: [METHOD: string, PATH: string][]
+        use(handle: Handle): void {
+            this.add('*', '*', [handle]);
         },
         /** http method based handlers */
         get(path: string, ...handles: Handle[]) {

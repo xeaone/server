@@ -2,11 +2,10 @@ import { randomBytes } from 'node:crypto';
 
 import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
 
-const users: Map<string, Record<string, number | string>> = new Map();
+const users: Map<string, { id: string }> = new Map();
 
 const normalize = Normalize();
 const payload = Payload({ parse: 'json' });
-
 const file = File({ spa: true, path: './examples/public' });
 
 const session = Session({
@@ -21,9 +20,6 @@ const server = Server({
     // version: 2
 });
 
-// payload.post('/*', true);
-// normalize.any('/*', true);
-
 // session.any('/*', true);
 // session.get('/*', false);
 // session.post('/sign-up', false);
@@ -31,14 +27,15 @@ const server = Server({
 
 server.use(normalize);
 server.use(payload);
-server.use(session);
+// server.use(session, 'get:/* | post:/sign-in, /sign-up');
+server.use(session, [['GET', '/*'], ['POST', '/sign-in', 'sign-up' ]]);
 
 server.post('/sign-up', (context) => {
     const { username, password } = context.payload;
     if (!username) return context.badRequest('username required');
     if (!password) return context.badRequest('password required');
-    const id = `${username}${password}`;
-    users.set(id, { id, username, password });
+    const id = crypto.randomUUID();
+    users.set(`${username}${password}`, { id });
     context.ok('signed up');
 });
 
@@ -50,11 +47,9 @@ server.post('/sign-out', (context) => {
 
 server.post('/sign-in', (context) => {
     const { username, password } = context.payload;
-    if (!users.has(`${username}${password}`)) return context.forbidden('credentials not valid');
-    const created = Date.now();
-    const expires = Date.now() + 3.6e6;
-    const id = crypto.randomUUID();
-    const data = { id, expires, created };
+    const user = users.get(`${username}${password}`);
+    if (!user) return context.forbidden('credentials not valid');
+    const data = { id: user.id };
     context.session.create(data);
     // session.create(context, data);
     context.ok('signed in');
