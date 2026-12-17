@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import type { Handle, Handler, Methods, NodeRequest, NodeResponse, NodeServerOptions } from './types.ts';
 
 import Context from './context.ts';
+import { entry } from './variables.ts';
 
 const Server = ({
     key = '',
@@ -27,11 +28,11 @@ const Server = ({
     const secure = !!key && !!cert;
 
     if (key) {
-        key = readFileSync(resolve(import.meta.dirname, key), 'utf8');
+        key = readFileSync(resolve(entry, key), 'utf8');
     }
 
     if (cert) {
-        cert = readFileSync(resolve(import.meta.dirname, cert), 'utf8');
+        cert = readFileSync(resolve(entry, cert), 'utf8');
     }
 
     const instance =
@@ -53,7 +54,12 @@ const Server = ({
                 if (response.writableEnded) {
                     break;
                 } else {
-                    if (handler.method !== 'any' && handler.method.toUpperCase() !== context.method) continue;
+                    if (
+                        !['any', 'ANY'].includes(handler.method) &&
+                        handler.method.toUpperCase() !== context.method.toUpperCase()
+                    ) {
+                        continue;
+                    }
                     if (!handler.pattern.test(context.url)) continue;
                     await handler.handle(context);
                 }
@@ -94,7 +100,7 @@ const Server = ({
         },
         /** handle for any method or any path  */
         use(...handles: Handle[]): void {
-            this.add('any', '*', handles);
+            this.add('any', '/*', handles);
         },
         /** http method based handlers */
         get(path: string, ...handles: Handle[]) {
@@ -125,7 +131,6 @@ const Server = ({
             this.add('delete', path, handles);
             return this;
         },
-
         options(path: string, ...handles: Handle[]) {
             this.add('options', path, handles);
             return this;

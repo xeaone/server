@@ -6,7 +6,7 @@ const users: Map<string, { id: string }> = new Map();
 
 const normalize = Normalize();
 const payload = Payload({ parse: 'json' });
-const file = File({ spa: true, path: './examples/public' });
+const file = File({ spa: true, path: './public' });
 
 const session = Session({
     exclude: [
@@ -61,7 +61,10 @@ server.get('/error', () => {
     throw new Error('error');
 });
 
-server.get('*', file);
+server.get('/*', (context) => {
+    console.log('here', context.url.href);
+    return file(context);
+});
 
 const result = await server.start();
 console.log(result);

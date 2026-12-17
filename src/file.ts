@@ -1,11 +1,9 @@
-import { createReadStream } from 'node:fs';
-// import { Readable } from 'node:stream';
-// import { createHash } from 'node:crypto';
+import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
-import { stat } from 'node:fs/promises';
 import type { Stats } from 'node:fs';
 
 import type Context from './context.ts';
+import { entry } from './variables.ts';
 import media from './media.ts';
 
 interface Options {
@@ -13,11 +11,19 @@ interface Options {
     path?: string;
 }
 
-const fileStat = async (path: string) => {
-    return stat(path)
-        .then((stat) => (stat.isFile() ? stat : null))
-        .catch(() => null);
+const fileStat = (path: string) => {
+    try {
+        return statSync(path);
+    } catch {
+        return null;
+    }
 };
+
+// const fileStat = async (path: string) => {
+//     return stat(path)
+//         .then((stat) => (stat.isFile() ? stat : null))
+//         .catch(() => null);
+// };
 
 // const tag = (stats: Stats): string => {
 //     const content = `${stats.size}:${stats.mtime.getTime()}`;
@@ -51,7 +57,7 @@ const parseRange = function (range: string | undefined, size: number) {
     }
 };
 
-const send = async (context: Context, path: string, stats: Stats): Promise<void> => {
+const send = (context: Context, path: string, stats: Stats): Promise<void> => {
     const contentType = media(path) ?? media('application/octet-stream');
 
     // date header if access timestamp is available
@@ -107,7 +113,15 @@ export default function File(options?: Options) {
     if (!options?.path) throw new Error('File - root required');
 
     const spa = options?.spa ?? false;
-    const root = resolve(options?.path ?? '');
+
+    const root = resolve(entry, options.path);
+    const index = resolve(entry, options.path, 'index.html');
+
+    const rootStats = fileStat(root);
+    if (!rootStats) throw new Error(`File - root path is not found: ${root}`);
+
+    const indexStats = fileStat(index);
+    if (!indexStats) throw new Error(`File - index.html not found: ${index}`);
 
     return async (context: Context): Promise<void> => {
         const { pathname } = context.url;
@@ -131,19 +145,19 @@ export default function File(options?: Options) {
             path = join(path, 'index.html');
         }
 
-        const originalStats = await fileStat(path);
+        const originalStats = fileStat(path);
         if (originalStats) {
             return send(context, path, originalStats);
         }
 
         // if there is an extension and it is not an index.html return not found
         if (!path.endsWith('index.html') && path.includes('.')) {
-            return context.notFound('not found');
+            return context.notFound();
         }
 
         if (spa) {
             const rootIndexPath = join(root, 'index.html');
-            const rootIndexStats = await fileStat(rootIndexPath);
+            const rootIndexStats = fileStat(rootIndexPath);
             if (rootIndexStats) {
                 return send(context, rootIndexPath, rootIndexStats);
             }

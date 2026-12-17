@@ -6,6 +6,7 @@ import { Readable } from 'node:stream';
 import media from './media.ts';
 // import { calculate, ifNoneMatch } from './tools.ts';
 import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
+import Messages from './messages.ts';
 
 export default class Context {
     #url: URL;
@@ -69,13 +70,28 @@ export default class Context {
 
     constructor(request: NodeRequest, response: NodeResponse, instance: NodeServer) {
         const schemeHeader = request.headers[':scheme'];
+
         const scheme =
             (Array.isArray(schemeHeader) ? schemeHeader[0] : schemeHeader) ??
             ('encrypted' in request.socket && request.socket.encrypted ? 'https' : 'http');
+
         const authorityHeader = request.headers[':authority'] ?? request.headers.host;
+
         const authority =
             (Array.isArray(authorityHeader) ? authorityHeader[0] : authorityHeader) ?? 'localhost';
+
         const url = new URL(request.url ?? '/', `${scheme}://${authority}`);
+
+        //         const encrypted = 'encrypted' in request.socket && request.socket.encrypted;
+        // const authority = request.headers[':authority'] ?? request.headers.host;
+        // const scheme = request.headers[':scheme'];
+
+        // // console.log(instance.address());
+
+        // const host = (Array.isArray(authority) ? authority[0] : authority) ?? 'localhost';
+        // const protocol = (Array.isArray(scheme) ? scheme[0] : scheme) ?? (encrypted ? 'https' : 'http');
+        // const url = new URL(request.url ?? '/', `${protocol}://${host}`);
+        // // console.log(url);
 
         this.#request = request;
         this.#response = response;
@@ -154,9 +170,9 @@ export default class Context {
             code !== 103 &&
             code !== 204 &&
             code !== 205 &&
-            code !== 304 &&
+            code !== 304
             // body !== null &&
-            body !== undefined
+            // body !== undefined
         ) {
             if (body instanceof Readable) {
                 // } else
@@ -195,6 +211,9 @@ export default class Context {
             } else if (typeof body === 'object') {
                 this.#response.setHeader('content-type', media('json'));
                 this.#response.write(JSON.stringify(body));
+            } else if (body === undefined) {
+                this.#response.setHeader('content-type', media('json'));
+                this.#response.write(`{ "message": "${Messages[code as keyof typeof Messages]}" }`);
             } else {
                 this.#response.write(`${body}`);
             }
