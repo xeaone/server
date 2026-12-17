@@ -4,7 +4,12 @@
 
 # X-Server
 
-Node.js HTTP/1.1 and HTTP/2 server library with routing and built-in middleware.
+Node.js HTTP/2 & HTTP/1 server library with middleware and no dependencies.
+
+- HTTP/2 default
+- Session: Stateless hashed session cookies
+- Routing build into the server. Converts paths to `URLPattern`.
+- Fully typed with TypeScript
 
 ## Installation
 
@@ -17,36 +22,16 @@ npm install @xeaone/server
 ```ts
 import { Server } from '@xeaone/server';
 
-const server = Server({ port: 8080 });
+const server = Server();
 
-server.get('/', (context) => {
+server.get('/*', (context) => {
     context.ok({ message: 'Hello World' });
 });
 
 await server.start();
 ```
 
-The server uses HTTP/2 cleartext (`h2c`) by default. Use `version: 1` for a standard HTTP/1.1 server:
-
-```ts
-const server = Server({
-    port: 8080,
-    version: 1
-});
-```
-
-Use `key` and `cert` together to enable TLS. Certificate and key paths are resolved relative to the package module directory:
-
-```ts
-const server = Server({
-    port: 8443,
-    version: 2,
-    key: './cert/key.pem',
-    cert: './cert/cert.pem'
-});
-```
-
-See [TLS.md](./TLS.md) for example certificate commands.
+See [TLS.md](./certificate.md) for example certificate commands.
 
 ## Server
 
@@ -54,15 +39,19 @@ See [TLS.md](./TLS.md) for example certificate commands.
 
 Options include:
 
+- `key`: TLS private key path.
+- `cert`: TLS certificate path.
 - `port`: Listening port; defaults to `0`.
 - `hostname`: Listening hostname; defaults to `0.0.0.0`.
 - `version`: Protocol version, `2` (default) or `1`.
-- `key`: TLS private key path.
-- `cert`: TLS certificate path.
 - Standard Node `ServerOptions` and `SecureServerOptions` fields are also accepted.
 
 ```ts
-const server = Server({ port: 8080 });
+const server = Server({
+    port: 8080,
+    key: './key.pem',
+    cert: './cert.pem'
+});
 
 server.use(...middleware);
 server.get('/users', handler);
@@ -74,8 +63,6 @@ server.any('/health', handler);
 await server.start();
 await server.stop();
 ```
-
-Supported route methods are `get`, `query`, `head`, `post`, `put`, `connect`, `delete`, `options`, `patch`, `trace`, and `any`. Routes use `URLPattern` path syntax.
 
 ### Context
 
@@ -186,14 +173,7 @@ Serves static files and supports SPA fallback to `index.html`.
 
 ```ts
 import { File } from '@xeaone/server';
-
-server.get(
-    '*',
-    File({
-        path: './public',
-        spa: true
-    })
-);
+server.get('*', File({ path: './public', spa: true }));
 ```
 
 `path` is required. Range requests and last-modified/conditional requests are supported. When `spa` is enabled, unmatched routes serve the root `index.html`.
@@ -209,21 +189,15 @@ import { Session } from '@xeaone/server';
 const session = Session({
     secret: randomBytes(64).toString('base64url'),
     exclude: [
-        ['post', '/sign-in', '/sign-up'],
-        ['get', '/public/*']
-    ],
-    secure: true,
-    httpOnly: true,
-    sameSite: 'Strict'
+        ['get', '/*'],
+        ['post', '/sign-in', '/sign-up']
+    ]
 });
 
 server.use(session);
 
 server.post('/sign-in', (context) => {
-    context.session.create({
-        id: 'user-123',
-        expires: Date.now() + 3_600_000
-    });
+    context.session.create({ id: 'user-123' });
     context.ok('signed in');
 });
 
