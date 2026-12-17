@@ -1,5 +1,6 @@
-import type Context from './context.ts';
 import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
+
+import type Context from './context.ts';
 import type { Method } from './types.ts';
 
 type Options = {
@@ -7,7 +8,6 @@ type Options = {
     parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
 };
 
-// type Payload = undefined | null | string | Record<string, any> | Array<any> | Blob | ArrayBuffer;
 type Payload = any;
 
 declare module './context.ts' {
@@ -16,6 +16,10 @@ declare module './context.ts' {
     }
 }
 
+/**
+ * Creates middleware that parses request bodies and exposes the result as `context.payload`.
+ * By default, it selects the parser from the request's Content-Type header.
+ */
 export default function Payload(options?: Options) {
     const parse = options?.parse ?? 'auto';
     const methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
@@ -30,7 +34,6 @@ export default function Payload(options?: Options) {
         if (!hasBody) return;
 
         const contentType = context.request.headers['content-type'] || '';
-        console.log(contentType);
 
         if (methods.includes(context.method)) {
             if (parse === 'auto') {

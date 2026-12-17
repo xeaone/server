@@ -1,65 +1,54 @@
 import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
-import { createSecureServer, createServer as createHttp2Server } from 'node:http2';
+import { createSecureServer as createHttps2Server, createServer as createHttp2Server } from 'node:http2';
 
 import { resolve } from 'node:path';
 
-import type {
-    Handle,
-    Handler,
-    Methods,
-    NodeRequest,
-    NodeResponse,
-    NodeServer,
-    NodeServerOptions
-} from './types.ts';
+import type { Handle, Handler, Methods, NodeRequest, NodeResponse, NodeServerOptions } from './types.ts';
+import type { AddressInfo } from 'node:net';
+
 import Context from './context.ts';
 
-const Server = (
-    options: {
-        port?: number;
-        hostname?: string;
-        key?: string;
-        cert?: string;
-        protocol?: 'http1' | 'https1' | 'http2' | 'https2';
-    } & NodeServerOptions = {}
-) => {
+const Server = ({
+    key = '',
+    cert = '',
+    port = 0,
+    version = 2,
+    hostname = '0.0.0.0',
+    ...options
+}: {
+    key?: string;
+    cert?: string;
+    port?: number;
+    version?: 2 | 1;
+    hostname?: string;
+} & NodeServerOptions = {}) => {
+    // const port = options?.port ?? 0;
+    // const version = options?.version ?? 2;
+    // const hostname = options?.hostname ?? '0.0.0.0';
+
     const handlers: Handler[] = [];
-    const port = options?.port ?? 0;
-    const hostname = options?.hostname ?? '0.0.0.0';
+    const secure = !!key && !!cert;
 
-    const protocol = options.protocol ?? (options.key || options.cert ? 'https2' : 'http2');
-    const secure = protocol === 'https1' || protocol === 'https2';
-    const hasCredentials = Boolean(options.key || options.cert);
-
-    if (Boolean(options.key) !== Boolean(options.cert)) throw new Error('Server - key requires cert');
-    if (secure && !hasCredentials) throw new Error('Server - HTTPS protocol requires key and cert');
-    if (!secure && hasCredentials) throw new Error('Server - key and cert require HTTPS protocol');
-
-    if (options.key) {
-        options.key = readFileSync(resolve(import.meta.dirname, options.key), 'utf8');
+    if (key) {
+        key = readFileSync(resolve(import.meta.dirname, key), 'utf8');
     }
 
-    if (options.cert) {
-        options.cert = readFileSync(resolve(import.meta.dirname, options.cert), 'utf8');
+    if (cert) {
+        cert = readFileSync(resolve(import.meta.dirname, cert), 'utf8');
     }
 
-    let instance: NodeServer;
-    switch (protocol) {
-        case 'http1':
-            instance = createHttpServer(options);
-            break;
-        case 'https1':
-            instance = createHttpsServer(options);
-            break;
-        case 'http2':
-            instance = createHttp2Server(options);
-            break;
-        case 'https2':
-            instance = createSecureServer(options);
-            break;
-    }
+    const instance =
+        secure && version === 2
+            ? createHttps2Server({ key, cert, ...options })
+            : secure && version === 1
+              ? createHttpsServer({ key, cert, ...options })
+              : version === 2
+                ? createHttp2Server(options)
+                : version === 1
+                  ? createHttpServer(options)
+                  : createHttps2Server(options);
 
     instance.on('request', async (request: NodeRequest, response: NodeResponse) => {
         try {
@@ -163,9 +152,8 @@ const Server = (
             return new Promise((resolve, reject) => {
                 instance.once('error', (error) => reject(error));
                 instance.listen(port, hostname, () => {
-                    // const address = instance.address();
-                    // console.log(address);
-                    resolve({ port, hostname });
+                    const address = instance.address() as AddressInfo;
+                    resolve(address);
                 });
             });
         },
