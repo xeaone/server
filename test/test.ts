@@ -20,7 +20,13 @@ const request = async (
     headers: Record<string, string | string[] | undefined>;
 }> => {
     const client = connect(`http://127.0.0.1:${port}`);
-    const stream = client.request({ ':method': method, ':path': path, ...headers });
+    const requestHeaders: Record<string, string> = { ...headers };
+
+    if (body !== undefined) {
+        requestHeaders['content-length'] = `${Buffer.byteLength(body)}`;
+    }
+
+    const stream = client.request({ ':method': method, ':path': path, ...requestHeaders });
     const chunks: Buffer[] = [];
     const response = new Promise<{
         status: number | undefined;

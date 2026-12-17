@@ -15,8 +15,8 @@
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
         "release": "node dev/deploy.ts",
-        "test": "node --test tests/test.ts",
-        "example": "node --watch examples/server.ts"
+        "test": "node --test test/test.ts",
+        "example": "node --watch example/server.ts"
     },
     "engines": {
         "node": ">=18"
