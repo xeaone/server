@@ -9,7 +9,10 @@ const payload = Payload({ parse: 'json' });
 const file = File({ spa: true, path: './examples/public' });
 
 const session = Session({
-    exclude: ['/sign-in', '/sign-up', '/', '/foo', '/notfound.html', '/bunny.mp4'],
+    exclude: [
+        ['get', '/*'],
+        ['post', '/sign-in', '/sign-up']
+    ],
     secret: randomBytes(64).toString('base64url')
 });
 
@@ -27,10 +30,7 @@ const server = Server({
 
 server.use(normalize);
 server.use(payload);
-server.use(session, [
-    ['get', '/*'],
-    ['post', '/sign-in']
-]);
+server.use(session);
 
 server.post('/sign-up', (context) => {
     const { username, password } = context.payload;

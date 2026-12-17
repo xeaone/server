@@ -68,8 +68,27 @@ test('get', async () => {
     assert(result.status === 200);
 });
 
+test('middleware excludes multiple paths', async () => {
+    const server = Server(options);
+
+    server.use((context) => context.response.setHeader('x-middleware', 'ran'), [['GET', '/one', '/two']]);
+    server.get('/one', (context) => context.ok('one'));
+    server.get('/two', (context) => context.ok('two'));
+    server.get('/other', (context) => context.ok('other'));
+
+    await server.start();
+    const one = await request('GET', '/one', undefined, {}, getPort(server));
+    const two = await request('GET', '/two', undefined, {}, getPort(server));
+    const other = await request('GET', '/other', undefined, {}, getPort(server));
+    await server.stop();
+
+    assert.equal(one.headers['x-middleware'], undefined);
+    assert.equal(two.headers['x-middleware'], undefined);
+    assert.equal(other.headers['x-middleware'], 'ran');
+});
+
 test('http1 protocol', async () => {
-    const server = Server({ ...options, protocol: 'http1' });
+    const server = Server({ ...options, version: 1 });
     server.get('/', (context) => context.ok('http1'));
 
     await server.start();
@@ -209,7 +228,9 @@ test('cors and forwarded middleware', async () => {
     const cors = Cors('https://example.com');
     const forwarded = Forwarded();
 
-    server.use(cors, forwarded);
+    server.use(cors);
+    server.use(forwarded);
+
     server.get('/middleware', (context) => {
         const [client] = (context as typeof context & { forwarded: { for: string[] } }).forwarded.for;
         context.ok({ client });
