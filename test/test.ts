@@ -1,4 +1,4 @@
-import { strict as assert } from 'node:assert';
+import assert from 'node:assert/strict';
 import { connect } from 'node:http2';
 import { get } from 'node:http';
 import test from 'node:test';
@@ -115,6 +115,43 @@ test('media type fallback', () => {
     assert(media('README') === 'application/octet-stream');
     assert(media('file.constructor') === 'application/octet-stream');
     assert(media('file.toString') === 'application/octet-stream');
+});
+
+test('context cookies', async () => {
+    const server = Server({ port });
+
+    server.get('/cookies/read', (context) => context.ok(context.cookie()));
+    server.get('/cookies/set', (context) =>
+        context
+            .cookie([
+                { name: 'theme', value: 'dark' },
+                {
+                    name: 'session',
+                    value: 'foobar',
+                    path: '/',
+                    httpOnly: true,
+                    secure: true,
+                    sameSite: 'strict',
+                },
+            ])
+            .ok(),
+    );
+
+    await server.start();
+    const readResult = await request('GET', '/cookies/read', undefined, {
+        cookie: 'theme=dark; session=foobar',
+    });
+    const setResult = await request('GET', '/cookies/set');
+    await server.stop();
+
+    assert.deepEqual(JSON.parse(readResult.text), [
+        { name: 'theme', value: 'dark' },
+        { name: 'session', value: 'foobar' },
+    ]);
+    assert.deepEqual(setResult.headers['set-cookie'], [
+        'theme=dark',
+        'session=foobar; Path=/; Secure; HttpOnly; SameSite=Strict',
+    ]);
 });
 
 test('status codes and custom headers', async () => {

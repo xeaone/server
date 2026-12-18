@@ -6,6 +6,7 @@ import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } 
 
 import Messages from './messages.ts';
 import media from './media.ts';
+import { type Cookie, getCookies, setCookies } from './cookies.ts';
 
 export default class Context {
     #url: URL;
@@ -88,6 +89,37 @@ export default class Context {
         this.#response.setHeader('Location', url);
         this.#response.end();
         return this;
+    }
+
+    // setCookie(cookies: Cookie[]): this {
+    //     this.#response.setHeader('set-cookie', setCookies(cookies));
+    //     return this;
+    // }
+
+    // getCookie(): Cookie[] {
+    //     const cookie = this.#request.headers.cookie;
+    //     if (cookie) {
+    //         return getCookies(cookie);
+    //     } else {
+    //         return [];
+    //     }
+    // }
+
+    
+    cookie(): this;
+    cookie(cookies: Cookie[]): this;
+    cookie(cookies?: Cookie[]): this | Cookie[] {
+        if (cookies) {
+            this.#response.setHeader('set-cookie', setCookies(cookies));
+            return this;
+        }
+
+        const cookie = this.#request.headers.cookie;
+        if (cookie) {
+            return getCookies(cookie);
+        }
+
+        return [];
     }
 
     /**
