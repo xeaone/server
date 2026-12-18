@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import Messages from './messages.js';
 import media from './media.js';
+import { getCookies, setCookies } from './cookies.js';
 export default class Context {
     #url;
     #method;
@@ -71,6 +72,17 @@ export default class Context {
         this.#response.setHeader('Location', url);
         this.#response.end();
         return this;
+    }
+    cookie(cookies) {
+        if (cookies) {
+            this.#response.setHeader('set-cookie', setCookies(cookies));
+            return this;
+        }
+        const cookie = this.#request.headers.cookie;
+        if (cookie) {
+            return getCookies(cookie);
+        }
+        return [];
     }
     /**
      * sets the response status code
