@@ -2,7 +2,7 @@
     "private": false,
     "name": "@xeaone/server",
     "type": "module",
-    "version": "6.0.0",
+    "version": "6.0.1",
     "description": "X-Server Node.js server module with built in middleware.",
     "main": "dis/index.js",
     "types": "dis/index.d.ts",
