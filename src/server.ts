@@ -90,8 +90,8 @@ const Server = ({
 
     return {
         instance,
-        add(method: Methods, path: string, handles: Handle[]): void {
-            const pattern = new URLPattern({ pathname: path }, { ignoreCase: true });
+        add(method: Methods, pathname: string, handles: Handle[]): void {
+            const pattern = new URLPattern({ pathname }, { ignoreCase: true });
             handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
         /** handle for any method or any path  */
