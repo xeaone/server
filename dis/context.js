@@ -73,17 +73,28 @@ export default class Context {
         this.#response.end();
         return this;
     }
-    cookie(cookies) {
-        if (cookies) {
-            this.#response.setHeader('set-cookie', setCookies(cookies));
-            return this;
-        }
+    setCookie(cookies) {
+        const cookieHeader = this.#response.getHeader('set-cookie');
+        const cookieString = Array.isArray(cookieHeader)
+            ? cookieHeader.join('; ')
+            : String(cookieHeader ?? '');
+        const currentCookies = getCookies(cookieString);
+        this.#response.setHeader('set-cookie', setCookies({ ...currentCookies, ...cookies }));
+        return this;
+    }
+    getCookie() {
         const cookie = this.#request.headers.cookie;
         if (cookie) {
             return getCookies(cookie);
         }
-        return [];
+        else {
+            return {};
+        }
     }
+    // cookie(): Cookie[];
+    // cookie(cookies: Cookie[]): this;
+    // cookie(cookies?: Cookie[]): this | Cookie[] {
+    // }
     /**
      * sets the response status code
      */

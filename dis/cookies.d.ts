@@ -1,6 +1,5 @@
 export interface Cookie {
-    name: string;
-    value: string;
+    value: any;
     maxAge?: number;
     expires?: Date;
     domain?: string;
@@ -11,6 +10,9 @@ export interface Cookie {
     priority?: 'low' | 'medium' | 'high';
     sameSite?: boolean | 'lax' | 'strict' | 'none';
 }
-export declare const getCookies: (cookies: string) => Cookie[];
-export declare const setCookies: (cookies: Cookie[]) => string[];
+export interface Cookies {
+    [key: string]: Cookie;
+}
+export declare const getCookies: (cookies: string) => Cookies;
+export declare const setCookies: (cookies: Cookies) => string[];
 //# sourceMappingURL=cookies.d.ts.map

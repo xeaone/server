@@ -1,5 +1,5 @@
 import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
-import { type Cookie } from './cookies.ts';
+import { Cookies } from './cookies.ts';
 export default class Context {
     #private;
     /**
@@ -31,8 +31,8 @@ export default class Context {
      * creates a response redirect
      */
     redirect(url: string): this;
-    cookie(): this;
-    cookie(cookies: Cookie[]): this;
+    setCookie(cookies: Cookies): this;
+    getCookie(): Cookies;
     /**
      * sets the response status code
      */
