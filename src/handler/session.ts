@@ -1,8 +1,8 @@
 import crypto from 'node:crypto';
-import { excluded } from './exclude.ts';
+import excluded from '../tool/exclude.ts';
 
-import type Context from './context.ts';
-import type { Exclude } from './types.ts';
+import type Context from '../context.ts';
+import type { Exclude } from '../types.ts';
 
 /*
     Base64 URL: https://www.ietf.org/rfc/rfc4648.txt
@@ -19,7 +19,7 @@ const day = hour * 24;
 
 type Data = Record<string, any>;
 
-declare module './context.ts' {
+declare module '../context.ts' {
     export default interface Context {
         session: {
             readonly data: Data;
@@ -58,7 +58,7 @@ const extract = (options: Options, cookie: string): Data | null => {
 
     const clientSignature = Buffer.from(signature);
     const serverSignature = Buffer.from(
-        crypto.createHmac('sha256', secret).update(encoded).digest('base64url')
+        crypto.createHmac('sha256', secret).update(encoded).digest('base64url'),
     );
 
     if (clientSignature.length !== serverSignature.length) return null;
@@ -161,7 +161,7 @@ export default function Session(options: Options) {
                 remove() {
                     const cookie = remove(options);
                     context.response.setHeader('set-cookie', cookie);
-                }
+                },
             });
 
             // if path and method excluded then skip auth check
@@ -192,7 +192,7 @@ export default function Session(options: Options) {
             },
             data: (context: Context) => {
                 return context.session.data;
-            }
-        }
+            },
+        },
     );
 }

@@ -2,9 +2,9 @@ import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import type { Stats } from 'node:fs';
 
-import type Context from './context.ts';
-import { entry } from './variables.ts';
-import media from './media.ts';
+import type Context from '../context.ts';
+import { entry } from '../variables.ts';
+import media from '../tool/media.ts';
 
 interface Options {
     spa?: boolean;

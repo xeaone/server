@@ -1,5 +1,5 @@
 import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
-import { Cookies } from './cookies.ts';
+import type { Cookies } from './handler/cookies.ts';
 export default class Context {
     #private;
     /**
@@ -47,7 +47,6 @@ export default class Context {
      * @param strings
      * @param variables
      */
-    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void>;
     /** 100 */
     continue(body?: Body, head?: Head): Promise<void>;
     switchingProtocols(body?: Body, head?: Head): Promise<void>;

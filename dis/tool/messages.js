@@ -1,3 +1,6 @@
+export default (code) => {
+    return Messages[code] ?? '';
+};
 export const Messages = {
     100: 'Continue',
     101: 'Switching Protocols',
@@ -61,11 +64,5 @@ export const Messages = {
     508: 'Loop Detected',
     510: 'Not Extended',
     511: 'Network Authentication Required',
-} as const;
-
-type MessagesKey = keyof typeof Messages;
-type MessagesObject = typeof Messages;
-
-export default (code: MessagesKey | number): MessagesObject[MessagesKey] => {
-    return Messages[code as MessagesKey] ?? '';
 };
+//# sourceMappingURL=messages.js.map

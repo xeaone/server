@@ -4,9 +4,10 @@ import { Readable } from 'node:stream';
 
 import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
 
-import Messages from './messages.ts';
-import media from './media.ts';
-import { type Cookie, Cookies, getCookies, setCookies } from './cookies.ts';
+import Messages from './tool/messages.ts';
+import media from './tool/media.ts';
+import type { Cookie, Cookies } from './handler/cookies.ts';
+import { getCookies, setCookies } from './handler/cookies.ts';
 
 export default class Context {
     #url: URL;
@@ -212,17 +213,17 @@ export default class Context {
      * @param strings
      * @param variables
      */
-    html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
-        let body = '';
+    // html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
+    //     let body = '';
 
-        const length = strings.length;
-        for (let index = 0; index < length; index++) {
-            body += strings[index] ?? '';
-            body += variables[index] ?? '';
-        }
+    //     const length = strings.length;
+    //     for (let index = 0; index < length; index++) {
+    //         body += strings[index] ?? '';
+    //         body += variables[index] ?? '';
+    //     }
 
-        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
-    }
+    //     return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
+    // }
 
     /** 100 */
     continue(body?: Body, head?: Head): Promise<void> {

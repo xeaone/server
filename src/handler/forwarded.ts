@@ -1,4 +1,4 @@
-import type Context from './context.ts';
+import type Context from '../context.ts';
 
 /**
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
@@ -11,7 +11,7 @@ type Forwarded = {
     proto: Array<string>;
 };
 
-declare module './context.ts' {
+declare module '../context.ts' {
     export default interface Context {
         forwarded: Forwarded;
     }
@@ -23,7 +23,7 @@ export default function Forwarded() {
             by: [],
             for: [],
             host: [],
-            proto: []
+            proto: [],
         };
 
         const header = context.request.headers['forwarded'] ?? '';

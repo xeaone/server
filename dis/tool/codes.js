@@ -1,3 +1,6 @@
+export default (code) => {
+    return Codes[code] ?? 0;
+};
 export const Codes = {
     Continue: 100,
     SwitchingProtocols: 101,
@@ -61,11 +64,5 @@ export const Codes = {
     LoopDetected: 508,
     NotExtended: 510,
     NetworkAuthenticationRequired: 511,
-} as const;
-
-type CodesKey = keyof typeof Codes;
-type CodesObject = typeof Codes;
-
-export default (code: CodesKey | string): CodesObject[CodesKey] => {
-    return Codes[code as CodesKey] ?? 0;
 };
+//# sourceMappingURL=codes.js.map

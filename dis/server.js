@@ -64,8 +64,8 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
     });
     return {
         instance,
-        add(method, path, handles) {
-            const pattern = new URLPattern({ pathname: path }, { ignoreCase: true });
+        add(method, pathname, handles) {
+            const pattern = new URLPattern({ pathname }, { ignoreCase: true });
             handles.forEach((handle) => handlers.push({ handle, method, pattern }));
         },
         /** handle for any method or any path  */

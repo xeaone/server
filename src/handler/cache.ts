@@ -1,4 +1,4 @@
-import type Context from './context.ts';
+import type Context from '../context.ts';
 
 /**
  * @link https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
@@ -21,7 +21,7 @@ export default function Cache(options: Options = {}) {
         noCache: false,
         private: false,
         mustRevalidate: false,
-        ...options
+        ...options,
     };
 
     return (context: Context): void => {

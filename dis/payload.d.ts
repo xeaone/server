@@ -1,5 +1,5 @@
 import type Context from './context.ts';
-import type { Method } from './types.ts';
+import type { Method } from '../types.js';
 type Options = {
     methods?: Method;
     parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';

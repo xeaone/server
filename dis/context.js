@@ -1,9 +1,9 @@
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
-import Messages from './messages.js';
-import media from './media.js';
-import { getCookies, setCookies } from './cookies.js';
+import Messages from './tool/messages.js';
+import media from './tool/media.js';
+import { getCookies, setCookies } from './handler/cookies.js';
 export default class Context {
     #url;
     #method;
@@ -195,15 +195,15 @@ export default class Context {
      * @param strings
      * @param variables
      */
-    html(strings, ...variables) {
-        let body = '';
-        const length = strings.length;
-        for (let index = 0; index < length; index++) {
-            body += strings[index] ?? '';
-            body += variables[index] ?? '';
-        }
-        return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
-    }
+    // html(strings: TemplateStringsArray, ...variables: unknown[]): Promise<void> {
+    //     let body = '';
+    //     const length = strings.length;
+    //     for (let index = 0; index < length; index++) {
+    //         body += strings[index] ?? '';
+    //         body += variables[index] ?? '';
+    //     }
+    //     return this.end(this.#response.statusCode, body, { 'content-type': media('html') });
+    // }
     /** 100 */
     continue(body, head) {
         return this.end(100, body, head);

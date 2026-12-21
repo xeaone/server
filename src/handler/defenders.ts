@@ -1,4 +1,4 @@
-import type Context from './context.ts';
+import type Context from '../context.ts';
 
 /*
 https://infosec.mozilla.org/guidelines/web_security
@@ -64,7 +64,7 @@ export default function Defenders() {
         xDownloadOptions: 'noopen',
         xFrameOptions: 'deny',
         xPermittedCrossDomainPolicies: 'none',
-        xXssProtection: '1; mode=block'
+        xXssProtection: '1; mode=block',
     };
 
     return (context: Context): void => {
@@ -146,7 +146,7 @@ export default function Defenders() {
                 data.push(`trusted-types ${settings.contentSecurityPolicyTrustedTypes}`);
             if (settings.contentSecurityPolicyRequireTrustedTypesFor)
                 data.push(
-                    `require-trusted-types-for ${settings.contentSecurityPolicyRequireTrustedTypesFor}`
+                    `require-trusted-types-for ${settings.contentSecurityPolicyRequireTrustedTypesFor}`,
                 );
 
             if (settings.contentSecurityPolicyUpgradeInsecureRequests)
@@ -181,7 +181,7 @@ export default function Defenders() {
         if (settings.xPermittedCrossDomainPolicies)
             context.response.setHeader(
                 'x-permitted-cross-domain-policies',
-                settings.xPermittedCrossDomainPolicies
+                settings.xPermittedCrossDomainPolicies,
             );
 
         if (settings.xContentTypeOptions)
