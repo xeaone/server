@@ -93,7 +93,6 @@ export default function Session(options) {
     /** get cookie value by name */
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
     return Object.assign(async (context) => {
-        // return async (context: Context): Promise<void> => {
         let data;
         context.define('session', {
             get data() {

@@ -70,7 +70,7 @@ export default class Context {
         // const forwardedFor = request.headers['x-forwarded-for'];
         // const forwardedProto = request.headers['x-forwarded-proto'];
 
-        const url = new URL(request.url ?? '/', 'http://localhost/');
+        const url = new URL(request.url, 'http://localhost');
 
         url.host = authority || host || `${address}:${port}`;
         url.protocol = scheme || encrypted ? 'https' : 'http';

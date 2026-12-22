@@ -256,7 +256,9 @@ test('context setCookie and getCookie', async () => {
 
     server.get('/cookie', (context) => {
         const value = context.getCookie('session');
-        context.setCookie('session', value || 'new-session');
+        context.setCookie('session', value || 'new-session', { httpOnly: true });
+        context.setCookie('session2', value || 'new-session2', { httpOnly: false });
+        console.log(context.response.getHeader('set-cookie'));
         context.ok({ session: context.getCookie('session') });
     });
 
