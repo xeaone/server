@@ -3,7 +3,7 @@ import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import Messages from './tool/messages.js';
 import media from './tool/media.js';
-import { getCookies, setCookies } from './handler/cookies.js';
+import { defaultCookieOptions, getCookies, setCookies } from './tool/cookies.js';
 export default class Context {
     #url;
     #method;
@@ -73,28 +73,24 @@ export default class Context {
         this.#response.end();
         return this;
     }
-    setCookie(cookies) {
+    setCookie(name, value, options = {}) {
         const cookieHeader = this.#response.getHeader('set-cookie');
-        const cookieString = Array.isArray(cookieHeader)
-            ? cookieHeader.join('; ')
-            : String(cookieHeader ?? '');
+        const cookieString = Array.isArray(cookieHeader) ? cookieHeader.join('; ') : (cookieHeader ?? '');
         const currentCookies = getCookies(cookieString);
-        this.#response.setHeader('set-cookie', setCookies({ ...currentCookies, ...cookies }));
+        const newCookie = { ...defaultCookieOptions, ...options, value };
+        const newCookies = setCookies({ ...currentCookies, [name]: newCookie });
+        this.#response.setHeader('set-cookie', newCookies);
         return this;
     }
-    getCookie() {
+    getCookie(name) {
         const cookie = this.#request.headers.cookie;
         if (cookie) {
-            return getCookies(cookie);
+            return getCookies(cookie)[name]?.value ?? '';
         }
         else {
-            return {};
+            return '';
         }
     }
-    // cookie(): Cookie[];
-    // cookie(cookies: Cookie[]): this;
-    // cookie(cookies?: Cookie[]): this | Cookie[] {
-    // }
     /**
      * sets the response status code
      */

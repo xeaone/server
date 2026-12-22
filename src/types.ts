@@ -50,3 +50,4 @@ export type NodeRequest = Http2ServerRequest & IncomingMessage;
 export type NodeResponse = Http2ServerResponse & ServerResponse;
 export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
 export type NodeServerOptions = SecureServerOptions & ServerOptions;
+

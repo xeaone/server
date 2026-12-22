@@ -251,6 +251,36 @@ test('not found', async () => {
     assert(result.text === '{ "message": "Not Found" }');
 });
 
+test('context setCookie and getCookie', async () => {
+    const server = Server({ port });
+
+    server.get('/cookie', (context) => {
+        const value = context.getCookie('session');
+        context.setCookie('session', value || 'new-session');
+        context.ok({ session: context.getCookie('session') });
+    });
+
+    await server.start();
+    const withoutCookie = await request('GET', '/cookie', undefined, {});
+    const withCookie = await request('GET', '/cookie', undefined, { cookie: 'session=existing' });
+    await server.stop();
+
+    assert(withoutCookie.status === 200);
+    assert(withoutCookie.text === '{"session":""}');
+
+    const setCookie = withoutCookie.headers['set-cookie'];
+    assert(Array.isArray(setCookie));
+    assert(setCookie[0].startsWith('session=new-session; '));
+    assert(setCookie[0].includes('Path=/'));
+    assert(setCookie[0].includes('Secure'));
+    assert(setCookie[0].includes('HttpOnly'));
+    assert(setCookie[0].includes('SameSite=Strict'));
+    assert(setCookie[0].includes('Priority=High'));
+
+    assert(withCookie.status === 200);
+    assert(withCookie.text === '{"session":"existing"}');
+});
+
 test('media lookup covers documents, images, and archives', () => {
     assert(media('document.PDF') === 'application/pdf');
     assert(media('photo.PNG') === 'image/png');

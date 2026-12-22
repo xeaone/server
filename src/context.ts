@@ -6,8 +6,8 @@ import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } 
 
 import Messages from './tool/messages.ts';
 import media from './tool/media.ts';
-import type { Cookie, Cookies } from './handler/cookies.ts';
-import { getCookies, setCookies } from './handler/cookies.ts';
+import type { CookieOptions } from './tool/cookies.ts';
+import { defaultCookieOptions, getCookies, setCookies } from './tool/cookies.ts';
 
 export default class Context {
     #url: URL;
@@ -92,31 +92,27 @@ export default class Context {
         return this;
     }
 
-    setCookie(cookies: Cookies): this {
+    setCookie(name: string, value: string, options: CookieOptions = {}): this {
         const cookieHeader = this.#response.getHeader('set-cookie');
-        const cookieString = Array.isArray(cookieHeader)
-            ? cookieHeader.join('; ')
-            : String(cookieHeader ?? '');
+        const cookieString = Array.isArray(cookieHeader) ? cookieHeader.join('; ') : (cookieHeader ?? '');
         const currentCookies = getCookies(cookieString);
 
-        this.#response.setHeader('set-cookie', setCookies({ ...currentCookies, ...cookies }));
+        const newCookie = { ...defaultCookieOptions, ...options, value };
+        const newCookies = setCookies({ ...currentCookies, [name]: newCookie });
+
+        this.#response.setHeader('set-cookie', newCookies);
 
         return this;
     }
 
-    getCookie(): Cookies {
+    getCookie(name: string): string {
         const cookie = this.#request.headers.cookie;
         if (cookie) {
-            return getCookies(cookie);
+            return getCookies(cookie)[name]?.value ?? '';
         } else {
-            return {};
+            return '';
         }
     }
-
-    // cookie(): Cookie[];
-    // cookie(cookies: Cookie[]): this;
-    // cookie(cookies?: Cookie[]): this | Cookie[] {
-    // }
 
     /**
      * sets the response status code

@@ -1,19 +1,38 @@
-export interface Cookie {
-    value: any;
-    maxAge?: number;
-    expires?: Date;
-    domain?: string;
+export interface CookieOptions {
     path?: string;
-    httpOnly?: boolean;
+    expires?: Date;
+    maxAge?: number;
+    domain?: string;
     secure?: boolean;
+    httpOnly?: boolean;
     partitioned?: boolean;
     priority?: 'low' | 'medium' | 'high';
-    sameSite?: boolean | 'lax' | 'strict' | 'none';
+    sameSite?: 'lax' | 'strict' | 'none';
+}
+
+export interface Cookie extends CookieOptions {
+    value: any;
 }
 
 export interface Cookies {
     [key: string]: Cookie;
 }
+
+/**
+ * the safest cookie defaults
+ * Path=/ restricts the cookie to the site origin
+ * Secure prevents sending the cookie over plain text http
+ * HttpOnly blocks script access via document.cookie
+ * SameSite=Strict prevents cross-site sending
+ * Priority=High reduces cookie-jar pressure
+ */
+export const defaultCookieOptions: CookieOptions = {
+    path: '/',
+    secure: true,
+    httpOnly: true,
+    sameSite: 'strict',
+    priority: 'high',
+};
 
 export const getCookies = (cookies: string): Cookies => {
     const parts = cookies.split(/\s*;\s*/);
@@ -22,6 +41,7 @@ export const getCookies = (cookies: string): Cookies => {
 
     let cookie: Cookie = { value: '' };
     for (const part of parts) {
+        if (!part) continue;
         const [name, value] = part.split(/\s*=\s*/);
         const key = name.toLowerCase();
 
@@ -46,9 +66,7 @@ export const getCookies = (cookies: string): Cookies => {
             }
         } else if (key === 'samesite') {
             const sameSite = value.toLowerCase();
-            if (!sameSite) {
-                cookie.sameSite = true;
-            } else if (sameSite === 'lax' || sameSite === 'strict' || sameSite === 'none') {
+            if (sameSite === 'lax' || sameSite === 'strict' || sameSite === 'none') {
                 cookie.sameSite = sameSite;
             }
         } else {
@@ -60,34 +78,31 @@ export const getCookies = (cookies: string): Cookies => {
     return results;
 };
 
-export const setCookies = (cookies: Cookies): string[] => {
-    const result: string[] = [];
+export const setCookies = (cookies: Cookies): string => {
+    let result = '';
+
     for (const name in cookies) {
         const cookie = cookies[name];
-        const parts = [`${name}=${cookie.value ?? ''}`];
+        result += result ? '; ' : '';
+        result += `${name}=${cookie.value ?? ''}`;
 
-        if (cookie.path) parts.push(`Path=${cookie.path}`);
-        if (cookie.domain) parts.push(`Domain=${cookie.domain}`);
-        if (cookie.expires) parts.push(`Expires=${cookie.expires.toUTCString()}`);
-        if (cookie.maxAge !== undefined) parts.push(`Max-Age=${cookie.maxAge}`);
-        if (cookie.secure) parts.push('Secure');
-        if (cookie.httpOnly) parts.push('HttpOnly');
+        if (cookie.path) result += `; Path=${cookie.path}`;
+        if (cookie.domain) result += `; Domain=${cookie.domain}`;
+        if (cookie.expires) result += `; Expires=${cookie.expires.toUTCString()}`;
+        if (cookie.maxAge !== undefined) result += `; Max-Age=${cookie.maxAge}`;
 
         if (cookie.sameSite) {
-            parts.push(
-                cookie.sameSite === true
-                    ? 'SameSite'
-                    : `SameSite=${cookie.sameSite[0].toUpperCase()}${cookie.sameSite.slice(1)}`,
-            );
+            result += `; SameSite=${cookie.sameSite[0].toUpperCase()}${cookie.sameSite.slice(1)}`;
         }
-
-        if (cookie.partitioned) parts.push('Partitioned');
 
         if (cookie.priority) {
-            parts.push(`Priority=${cookie.priority[0].toUpperCase()}${cookie.priority.slice(1)}`);
+            result += `; Priority=${cookie.priority[0].toUpperCase()}${cookie.priority.slice(1)}`;
         }
 
-        result.push(parts.join('; '));
+        if (cookie.secure) result += '; Secure';
+        if (cookie.httpOnly) result += '; HttpOnly';
+        if (cookie.partitioned) result += '; Partitioned';
     }
+
     return result;
 };

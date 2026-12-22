@@ -3,6 +3,8 @@ export const getCookies = (cookies) => {
     const results = {};
     let cookie = { value: '' };
     for (const part of parts) {
+        if (!part)
+            continue;
         const [name, value] = part.split(/\s*=\s*/);
         const key = name.toLowerCase();
         if (key === 'max-age') {
