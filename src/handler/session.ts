@@ -147,7 +147,6 @@ export default function Session(options: Options) {
 
     return Object.assign(
         async (context: Context): Promise<void> => {
-            // return async (context: Context): Promise<void> => {
             let data: Record<string, unknown>;
 
             context.define('session', {
