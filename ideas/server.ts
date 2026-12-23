@@ -5,12 +5,12 @@ import { createServer as createHttpsServer } from 'node:https';
 import { createSecureServer as createHttps2Server, createServer as createHttp2Server } from 'node:http2';
 
 import type { NodeRequest, NodeResponse, NodeServerOptions } from '../src/types.ts';
+
 import { entry } from '../src/variables.ts';
 
-import type { Context } from './context.ts';
 import context from './context.ts';
-
-type Handle = (context: Context) => Promise<Response | void> | Response | void;
+import Handler from './handler.ts';
+import type { Handle } from './handler.ts';
 
 const Server = ({
     key = '',
@@ -87,63 +87,15 @@ const Server = ({
 
     return {
         instance,
-        add(handle: Handle) {
+        use(handle: Handle) {
             handles.push(handle);
             return this;
         },
-        // add(method: Methods, pathname: string, handles: Handle[]): void {
-        //     const pattern = new URLPattern({ pathname }, { ignoreCase: true });
-        //     handles.forEach((handle) => handlers.push({ handle, method, pattern }));
-        // },
-        // /** handle for any method or any path  */
-        // use(...handles: Handle[]): void {
-        //     this.add('any', '/*', handles);
-        // },
-        // /** http method based handlers */
-        // get(path: string, ...handles: Handle[]) {
-        //     this.add('get', path, handles);
-        //     return this;
-        // },
-        // query(path: string, ...handles: Handle[]) {
-        //     this.add('query', path, handles);
-        //     return this;
-        // },
-        // head(path: string, ...handles: Handle[]) {
-        //     this.add('head', path, handles);
-        //     return this;
-        // },
-        // post(path: string, ...handles: Handle[]) {
-        //     this.add('post', path, handles);
-        //     return this;
-        // },
-        // put(path: string, ...handles: Handle[]) {
-        //     this.add('put', path, handles);
-        //     return this;
-        // },
-        // connect(path: string, ...handles: Handle[]) {
-        //     this.add('connect', path, handles);
-        //     return this;
-        // },
-        // delete(path: string, ...handles: Handle[]) {
-        //     this.add('delete', path, handles);
-        //     return this;
-        // },
-        // options(path: string, ...handles: Handle[]) {
-        //     this.add('options', path, handles);
-        //     return this;
-        // },
-        // patch(path: string, ...handles: Handle[]) {
-        //     this.add('patch', path, handles);
-        //     return this;
-        // },
-        // trace(path: string, ...handles: Handle[]) {
-        //     this.add('trace', path, handles);
-        //     return this;
-        // },
-        // any(path: string, ...handles: Handle[]) {
-        //     this.add('any', path, handles);
-        //     return this;
-        // },
+        add(methods: string | string[], paths: string | string[], ...handles: Array<Handle>) {
+            const handle = Handler.apply(undefined, [methods, paths, ...handles]);
+            handles.push(handle);
+            return this;
+        },
         /** server controls */
         start() {
             return new Promise<void>((resolve, reject) => {

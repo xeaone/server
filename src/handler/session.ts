@@ -1,8 +1,7 @@
 import crypto from 'node:crypto';
-import excluded from '../tool/exclude.ts';
+import excluded from '../exclude.ts';
 
-import type Context from '../context.ts';
-import type { Exclude } from '../types.ts';
+import type { Context, Exclude } from '../types.ts';
 
 /*
     Base64 URL: https://www.ietf.org/rfc/rfc4648.txt
@@ -19,15 +18,15 @@ const day = hour * 24;
 
 type Data = Record<string, any>;
 
-declare module '../context.ts' {
-    export default interface Context {
-        session: {
-            readonly data: Data;
-            remove: () => void;
-            create: (data: Data) => void;
-        };
-    }
-}
+// declare module '../context.ts' {
+//     export default interface Context {
+//         session: {
+//             readonly data: Data;
+//             remove: () => void;
+//             create: (data: Data) => void;
+//         };
+//     }
+// }
 
 interface Options {
     secret: string;

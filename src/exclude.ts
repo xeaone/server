@@ -1,4 +1,4 @@
-import type { Exclude } from '../types.ts';
+import type { Exclude } from './types.ts';
 
 export default (method: string, path: string, excludes?: Exclude[]) => {
     return excludes

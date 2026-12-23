@@ -1,4 +1,4 @@
-import type Context from '../context.ts';
+import type { Context } from '../types.ts';
 
 export default function Cors({
     age,
@@ -24,21 +24,16 @@ export default function Cors({
     return (context: Context) => {
         origin = origin || context.url.origin;
 
-        if (expose) context.head({ 'access-control-expose-headers': expose });
-        if (credentials) context.head({ 'access-control-allow-credentials': credentials });
+        if (expose) context.response.headers.set('access-control-expose-headers', expose);
+        if (credentials) context.response.headers.set('access-control-allow-credentials', credentials);
 
-        context.head({
-            'access-control-max-age': age,
-            'access-control-allow-origin': origin,
-            'access-control-allow-methods': methods,
-            'access-control-allow-headers': headers,
-        });
+        context.response.headers.set('access-control-max-age', age);
+        context.response.headers.set('access-control-allow-origin', origin);
+        context.response.headers.set('access-control-allow-methods', methods);
+        context.response.headers.set('access-control-allow-headers', headers);
 
-        if (context.method !== 'OPTIONS') return;
-
-        // might need to check the following headers
-        // Access-Control-Request-Method, Access-Control-Request-Headers, Origin
-
-        context.noContent();
+        if (context.method === 'OPTIONS') {
+            return new Response(null, { status: 204, headers: context.response.headers });
+        }
     };
 }

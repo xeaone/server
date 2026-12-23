@@ -1,5 +1,12 @@
 import { extname } from 'node:path';
 
+export default (value: string): string => {
+    const normalized = value.trim().toLowerCase();
+    const extension = extname(normalized).slice(1);
+    const lookup = extension || normalized;
+    return Object.hasOwn(types, lookup) ? types[lookup as keyof typeof types] : 'application/octet-stream';
+};
+
 const types = {
     htm: 'text/html',
     html: 'text/html',
@@ -114,14 +121,5 @@ const types = {
     asx: 'video/x-ms-asf',
     asf: 'video/x-ms-asf',
     wmv: 'video/x-ms-wmv',
-    avi: 'video/x-msvideo'
+    avi: 'video/x-msvideo',
 } as const;
-
-export default (value: string): string => {
-    const normalized = value.trim().toLowerCase();
-    const extension = extname(normalized).slice(1);
-    const lookup = extension || normalized;
-    return Object.hasOwn(types, lookup)
-        ? types[lookup as keyof typeof types]
-        : 'application/octet-stream';
-};

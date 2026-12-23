@@ -1,4 +1,4 @@
-import type Context from '../context.ts';
+import type { Context } from '../types.ts';
 
 /**
  * @link https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
@@ -49,6 +49,6 @@ export default function Cache(options: Options = {}) {
             }
         }
 
-        context.response.setHeader('cache-control', value.join(', '));
+        context.response.headers.set('cache-control', value.join(', '));
     };
 }

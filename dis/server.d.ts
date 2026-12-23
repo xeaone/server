@@ -1,12 +1,29 @@
-import type { Handle, Methods, NodeServerOptions } from './types.ts';
-declare const Server: ({ key, cert, port, version, hostname, ...options }?: {
+import type { Handle, Methods, NodeServerOptions } from '../types.js';
+declare const Server: ({
+    key,
+    cert,
+    port,
+    version,
+    hostname,
+    ...options
+}?: {
     key?: string;
     cert?: string;
     port?: number;
     version?: 2 | 1;
     hostname?: string;
 } & NodeServerOptions) => {
-    instance: import("node:http2").Http2Server<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse, typeof import("node:http2").Http2ServerRequest, typeof import("node:http2").Http2ServerResponse> | import("node:http").Server<typeof import("node:http").IncomingMessage, typeof import("node:http").ServerResponse>;
+    instance:
+        | import('node:http2').Http2Server<
+              typeof import('node:http').IncomingMessage,
+              typeof import('node:http').ServerResponse,
+              typeof import('node:http2').Http2ServerRequest,
+              typeof import('node:http2').Http2ServerResponse
+          >
+        | import('node:http').Server<
+              typeof import('node:http').IncomingMessage,
+              typeof import('node:http').ServerResponse
+          >;
     add(method: Methods, pathname: string, handles: Handle[]): void;
     /** handle for any method or any path  */
     use(...handles: Handle[]): void;
