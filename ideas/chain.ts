@@ -1,3 +1,5 @@
+import type { Context } from './context.ts';
+
 type Merge<A, B> = Omit<A, keyof B> & B;
 
 // The seed type C is carried alongside the accumulated A. `next` handlers see
@@ -9,18 +11,7 @@ type Handler<C, A> = {
     run: (context: C) => Promise<C & A>;
 };
 
-interface Context {
-    req: string;
-    res: string;
-    // req: Request;
-    // res: Response;
-    // url: URL;
-}
-
-const isRecord = (value: unknown): value is Record<PropertyKey, unknown> =>
-    typeof value === 'object' && value !== null;
-
-const chain = <C = Context>(): Handler<C, {}> => {
+export const Handler = <C = Context>(): Handler<C, {}> => {
     const handles: Array<(context: any) => any> = [];
 
     const self = {
@@ -31,6 +22,9 @@ const chain = <C = Context>(): Handler<C, {}> => {
         run: async (context: any) => {
             for (const handle of handles) {
                 const result = await handle(context);
+                if (result instanceof Response) {
+                    return result;
+                }
                 if (
                     result &&
                     context &&
@@ -50,15 +44,15 @@ const chain = <C = Context>(): Handler<C, {}> => {
     return self as unknown as Handler<C, {}>;
 };
 
-const result = chain()
-    .next((c) => {
-        return { n: 0 };
-    })
-    .next((c) => c.n++)
-    .next((c) => ({ req: 'new' }))
-    .run({ req: 'req', res: 'res' });
+// const result = chain()
+//     .next((c) => {
+//         return { n: 0 };
+//     })
+//     .next((c) => c.n++)
+//     .next((c) => ({ req: 'new' }))
+//     .run({ req: 'req', res: 'res' });
 
-console.log(await result);
+// console.log(await result);
 
 // type CTX = { req: Request; res: Response; next: () => void };
 
