@@ -1,4 +1,4 @@
-import type Context from '../context.ts';
+import type { Context } from '../types.ts';
 
 /*
 https://infosec.mozilla.org/guidelines/web_security
@@ -24,11 +24,11 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
  * ```
  */
 
-type CrossOriginEmbedderPolicy = '' | 'unsafe-none' | 'require-corp' | 'credentialless';
 type CrossOriginResourcePolicy = '' | 'same-site' | 'same-origin' | 'cross-origin';
+type CrossOriginEmbedderPolicy = '' | 'unsafe-none' | 'require-corp' | 'credentialless';
 type CrossOriginOpenerPolicy = '' | 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin';
 
-export default function Defenders() {
+export default () => {
     const settings = {
         contentSecurityPolicyDefaultSrc: `'self'`,
         contentSecurityPolicyBaseUri: '',
@@ -152,43 +152,39 @@ export default function Defenders() {
             if (settings.contentSecurityPolicyUpgradeInsecureRequests)
                 data.push(`${settings.contentSecurityPolicyUpgradeInsecureRequests}`);
 
-            context.response.setHeader('content-security-policy', data.join(';'));
+            context.headers.set('content-security-policy', data.join(';'));
         }
 
         if (settings.crossOriginEmbedderPolicy)
-            context.response.setHeader('cross-origin-embedder-policy', settings.crossOriginEmbedderPolicy);
+            context.headers.set('cross-origin-embedder-policy', settings.crossOriginEmbedderPolicy);
 
         if (settings.crossOriginOpenerPolicy)
-            context.response.setHeader('cross-origin-opener-policy', settings.crossOriginOpenerPolicy);
+            context.headers.set('cross-origin-opener-policy', settings.crossOriginOpenerPolicy);
 
         if (settings.crossOriginResourcePolicy)
-            context.response.setHeader('cross-origin-resource-policy', settings.crossOriginResourcePolicy);
+            context.headers.set('cross-origin-resource-policy', settings.crossOriginResourcePolicy);
 
         if (settings.originAgentCluster)
-            context.response.setHeader('origin-agent-cluster', settings.originAgentCluster);
+            context.headers.set('origin-agent-cluster', settings.originAgentCluster);
 
-        if (settings.referrerPolicy) context.response.setHeader('referrer-policy', settings.referrerPolicy);
+        if (settings.referrerPolicy) context.headers.set('referrer-policy', settings.referrerPolicy);
 
         if (settings.strictTransportSecurity)
-            context.response.setHeader('strict-transport-security', settings.strictTransportSecurity);
+            context.headers.set('strict-transport-security', settings.strictTransportSecurity);
 
         if (settings.xDnsPrefetchControl)
-            context.response.setHeader('x-dns-prefetch-control', settings.xDnsPrefetchControl);
+            context.headers.set('x-dns-prefetch-control', settings.xDnsPrefetchControl);
 
-        if (settings.xDownloadOptions)
-            context.response.setHeader('x-download-options', settings.xDownloadOptions);
+        if (settings.xDownloadOptions) context.headers.set('x-download-options', settings.xDownloadOptions);
 
         if (settings.xPermittedCrossDomainPolicies)
-            context.response.setHeader(
-                'x-permitted-cross-domain-policies',
-                settings.xPermittedCrossDomainPolicies,
-            );
+            context.headers.set('x-permitted-cross-domain-policies', settings.xPermittedCrossDomainPolicies);
 
         if (settings.xContentTypeOptions)
-            context.response.setHeader('x-content-type-options', settings.xContentTypeOptions);
+            context.headers.set('x-content-type-options', settings.xContentTypeOptions);
 
-        if (settings.xFrameOptions) context.response.setHeader('x-frame-options', settings.xFrameOptions);
+        if (settings.xFrameOptions) context.headers.set('x-frame-options', settings.xFrameOptions);
 
-        if (settings.xXssProtection) context.response.setHeader('x-xss-protection', settings.xXssProtection);
+        if (settings.xXssProtection) context.headers.set('x-xss-protection', settings.xXssProtection);
     };
-}
+};

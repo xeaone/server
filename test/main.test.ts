@@ -4,7 +4,7 @@ import { get } from 'node:http';
 import test from 'node:test';
 
 import { Cors, Forwarded, Normalize, Payload, Server } from '../src/index.ts';
-import media from '../src/tool/media.ts';
+import media from '../src/media.ts';
 
 const port = 3000;
 

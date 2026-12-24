@@ -1,4 +1,4 @@
-import type Context from '../context.ts';
+import type { Context } from '../types.ts';
 
 /**
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
@@ -11,14 +11,8 @@ type Forwarded = {
     proto: Array<string>;
 };
 
-declare module '../context.ts' {
-    export default interface Context {
-        forwarded: Forwarded;
-    }
-}
-
-export default function Forwarded() {
-    return (context: Context): void => {
+export default () => {
+    return (context: Context): Forwarded => {
         const forwarded: Forwarded = {
             by: [],
             for: [],
@@ -26,7 +20,7 @@ export default function Forwarded() {
             proto: [],
         };
 
-        const header = context.request.headers['forwarded'] ?? '';
+        const header = context.request.headers.get('forwarded') ?? '';
         const parts = header.toLowerCase().split(';');
 
         for (const part of parts) {
@@ -35,7 +29,9 @@ export default function Forwarded() {
             for (const item of items) {
                 const [name, itemValue] = item.split('=');
 
-                if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') continue;
+                if (name !== 'by' && name !== 'for' && name !== 'host' && name !== 'proto') {
+                    continue;
+                }
 
                 const value =
                     itemValue.startsWith('"') && itemValue.endsWith('"') ? itemValue.slice(1, -1) : itemValue;
@@ -44,6 +40,6 @@ export default function Forwarded() {
             }
         }
 
-        context.define('forwarded', forwarded);
+        return forwarded;
     };
-}
+};

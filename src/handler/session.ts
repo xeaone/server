@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
-import excluded from '../exclude.ts';
+import excluded from '../tool/exclude.ts';
 
 import type { Context, Exclude } from '../types.ts';
+import { Forbidden, Unauthorized } from '../status.ts';
 
 /*
     Base64 URL: https://www.ietf.org/rfc/rfc4648.txt
@@ -17,16 +18,6 @@ const hour = minute * 60;
 const day = hour * 24;
 
 type Data = Record<string, any>;
-
-// declare module '../context.ts' {
-//     export default interface Context {
-//         session: {
-//             readonly data: Data;
-//             remove: () => void;
-//             create: (data: Data) => void;
-//         };
-//     }
-// }
 
 interface Options {
     secret: string;
@@ -121,7 +112,7 @@ const remove = (options: Options): string => {
     return cookie;
 };
 
-export default function Session(options: Options) {
+export default (options: Options) => {
     if (!options) throw new Error('Session - options required');
     if (!options.secret) throw new Error('Session - secret required');
 
@@ -134,8 +125,21 @@ export default function Session(options: Options) {
     options.httpOnly = options.httpOnly ?? true;
     options.sameSite = options.sameSite ?? 'Strict';
 
-    const forbidden = options.forbidden ?? ((context: Context) => context.forbidden());
-    const unauthorized = options.unauthorized ?? ((context: Context) => context.unauthorized());
+    const forbidden =
+        options.forbidden ??
+        ((context: Context) => {
+            context.status = Forbidden;
+            context.body = null;
+            return context.response;
+        });
+
+    const unauthorized =
+        options.unauthorized ??
+        ((context: Context) => {
+            context.status = Unauthorized;
+            context.body = null;
+            return context.response;
+        });
 
     // if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
     // if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
@@ -145,29 +149,29 @@ export default function Session(options: Options) {
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
 
     return Object.assign(
-        async (context: Context): Promise<void> => {
+        async (context: Context): Promise<Response | void> => {
             let data: Record<string, unknown>;
 
-            context.define('session', {
-                get data() {
-                    return data;
-                },
-                create(data: Data) {
-                    const cookie = create(options, data);
-                    context.response.setHeader('set-cookie', cookie);
-                },
-                remove() {
-                    const cookie = remove(options);
-                    context.response.setHeader('set-cookie', cookie);
-                },
-            });
+            // context.define('session', {
+            //     get data() {
+            //         return data;
+            //     },
+            //     create(data: Data) {
+            //         const cookie = create(options, data);
+            //         context.response.setHeader('set-cookie', cookie);
+            //     },
+            //     remove() {
+            //         const cookie = remove(options);
+            //         context.response.setHeader('set-cookie', cookie);
+            //     },
+            // });
 
             // if path and method excluded then skip auth check
             if (excluded(context.method, context.url.pathname, options.exclude)) {
                 return;
             }
 
-            const cookie = (context.request.headers['cookie'] ?? '').match(pattern)?.[3] ?? '';
+            const cookie = (context.request.headers.get('cookie') ?? '').match(pattern)?.[3] ?? '';
             if (!cookie) return unauthorized(context);
 
             const extracted = extract(options, cookie);
@@ -182,15 +186,15 @@ export default function Session(options: Options) {
         {
             create: (context: Context, data: Data) => {
                 const cookie = create(options, data);
-                context.response.setHeader('set-cookie', cookie);
+                context.headers.set('set-cookie', cookie);
             },
             remove: (context: Context) => {
                 const cookie = remove(options);
-                context.response.setHeader('set-cookie', cookie);
+                context.headers.set('set-cookie', cookie);
             },
             data: (context: Context) => {
-                return context.session.data;
+                // return data;
             },
         },
     );
-}
+};

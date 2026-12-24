@@ -15,27 +15,39 @@ export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsSer
 
 export type NodeServerOptions = SecureServerOptions & ServerOptions;
 
-export interface Context {
-    // response: Response;
+export type Body =
+    | null
+    | Blob
+    | number
+    | string
+    | boolean
+    | undefined
+    | Array<any>
+    | ArrayBuffer
+    | ReadableStream
+    | Record<string, any>
+    | ArrayBufferView<ArrayBuffer>;
 
-    body: Body;
-    status: number;
+export interface Context {
     readonly url: URL;
     readonly method: string;
-    readonly request: Request;
     readonly headers: Headers;
+    readonly request: Request;
 
-    // /**
-    //  * get returns the current response status
-    //  * set clones the current response, add the new status, and replace the current response
-    //  * */
-    // status: number;
+    /**
+     * Create a new Response and uses the context.headers, context.body, and context.status.
+     */
+    readonly response: Response;
 
-    // /**
-    //  * get returns the current response body
-    //  * set clones the current response, add the new body, and replace the current response
-    //  * */
-    // body: BodyInit | null | undefined;
+    /**
+     * The Response status code that will be used on the Response.
+     * */
+    status: number;
+
+    /**
+     * The Response body that will be used on the Response.
+     * */
+    body: Body;
 
     // readonly input: NodeRequest | undefined;
     // readonly output: NodeResponse | undefined;
@@ -68,19 +80,6 @@ export interface Options {
 
 export type Code = number;
 export type Head = Record<string, string>;
-
-export type Body =
-    | null
-    | Blob
-    | number
-    | string
-    | boolean
-    | undefined
-    | Array<any>
-    | ArrayBuffer
-    | ReadableStream
-    | Record<string, any>
-    | ArrayBufferView<ArrayBuffer>;
 
 export type Method =
     | 'GET'

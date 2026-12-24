@@ -2,13 +2,12 @@ import type { Stats } from 'node:fs';
 import type { Context } from '../types.ts';
 
 import { createReadStream, statSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 
 import { entryFolder } from '../node/tool.ts';
 
-import media from '../tool/media.ts';
-import { notFound, notModified, ok, partialContent, rangeNotSatisfiable } from '../tool/response.ts';
+import media from '../media.ts';
+import { NotFound, NotModified, OK, PartialContent, RangeNotSatisfiable } from '../status.ts';
 
 const entry = entryFolder();
 
@@ -66,21 +65,20 @@ const parseRange = function (range: string | undefined, size: number) {
 const send = async (context: Context, path: string, stats: Stats): Promise<Response> => {
     const contentType = media(path);
 
-    const headers = new Headers();
-
     // date header if access timestamp is available
-    if (stats.atime) headers.set('date', stats.atime.toUTCString());
+    if (stats.atime) context.headers.set('date', stats.atime.toUTCString());
 
     // last modified header if modification timestamp is available
-    if (stats.mtime) headers.set('last-modified', stats.mtime.toUTCString());
+    if (stats.mtime) context.headers.set('last-modified', stats.mtime.toUTCString());
 
-    headers.set('cache-control', 'max-age=0, must-revalidate');
-    headers.set('content-type', contentType);
+    context.headers.set('cache-control', 'max-age=0, must-revalidate');
+    context.headers.set('content-type', contentType);
 
     // return 304 Not Modified if the resource has not changed
     const modifiedHeader = context.request.headers.get('if-modified-since');
     if (modifiedHeader && stats.mtime.toUTCString() === modifiedHeader) {
-        return notModified(headers);
+        context.status = NotModified;
+        return context.response;
     }
 
     // const ifNoneMatchValue = context.request.headers['if-none-match'];
@@ -91,9 +89,10 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
 
     const range = parseRange(context.request.headers.get('range') ?? undefined, stats.size);
     if (!range) {
-        headers.set('content-length', `${stats.size}`);
-        const body = await readFile(path);
-        return ok(body, headers);
+        context.headers.set('content-length', `${stats.size}`);
+        context.status = OK;
+        context.body = createReadStream(path);
+        return context.response;
     }
 
     // clamps the range header value
@@ -102,25 +101,24 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
 
     // return 416 Range Not Satisfiable
     if (stats.size <= start) {
-        headers.set('content-range', `bytes */${stats.size}`);
-        rangeNotSatisfiable(headers);
+        context.headers.set('content-range', `bytes */${stats.size}`);
+        context.status = RangeNotSatisfiable;
+        return context.response;
     }
 
-    headers.set('accept-ranges', 'bytes');
-    headers.set('content-range', `bytes ${start}-${end}/${stats.size}`);
-    headers.set('content-length', `${end - start + 1}`);
+    context.headers.set('accept-ranges', 'bytes');
+    context.headers.set('content-range', `bytes ${start}-${end}/${stats.size}`);
+    context.headers.set('content-length', `${end - start + 1}`);
 
-    const body = createReadStream(path, { start, end });
-    // const body = Buffer.from(await readFile(path, { start, end }));
-
-    return partialContent(body, headers);
+    context.body = createReadStream(path, { start, end });
+    context.status = PartialContent;
+    return context.response;
 };
 
-export default function File(options?: Options) {
+export default (options?: Options) => {
     if (!options?.path) throw new Error('File - root required');
 
     const spa = options?.spa ?? false;
-
     const root = resolve(entry, options.path);
     const index = resolve(entry, options.path, 'index.html');
 
@@ -159,7 +157,8 @@ export default function File(options?: Options) {
 
         // if there is an extension and it is not an index.html return not found
         if (!path.endsWith('index.html') && path.includes('.')) {
-            return notFound();
+            context.status = NotFound;
+            return context.response;
         }
 
         if (spa) {
@@ -170,6 +169,7 @@ export default function File(options?: Options) {
             }
         }
 
-        return notFound();
+        context.status = NotFound;
+        return context.response;
     };
-}
+};

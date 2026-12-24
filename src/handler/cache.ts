@@ -13,7 +13,7 @@ interface Options {
     mustRevalidate?: boolean;
 }
 
-export default function Cache(options: Options = {}) {
+export default (options: Options = {}) => {
     options = {
         maxAge: 0,
         public: false,
@@ -51,4 +51,4 @@ export default function Cache(options: Options = {}) {
 
         context.headers.set('cache-control', value.join(', '));
     };
-}
+};

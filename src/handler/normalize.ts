@@ -1,4 +1,5 @@
-import type Context from '../context.ts';
+import { MovedPermanently } from '../status.ts';
+import type { Context } from '../types.ts';
 
 /**
  * ## Normalize URL
@@ -13,11 +14,11 @@ interface Options {
     https?: boolean;
 }
 
-export default function Normalize(options?: Options) {
+export default (options?: Options) => {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
 
-    return (context: Context): void => {
+    return (context: Context): Response | void => {
         let redirect = false;
 
         const { url } = context;
@@ -62,8 +63,9 @@ export default function Normalize(options?: Options) {
         }
 
         if (redirect) {
-            context.response.writeHead(301, { Location: url.href });
-            context.response.end();
+            context.status = MovedPermanently;
+            context.headers.set('Location', url.href);
+            return context.response;
         }
     };
-}
+};

@@ -1,4 +1,4 @@
-import type { NodeRequest, NodeResponse } from '../types.ts';
+import type { NodeRequest } from '../types.ts';
 import { Readable } from 'node:stream';
 import { realpathSync } from 'node:fs';
 import { dirname } from 'node:path';

@@ -4,10 +4,10 @@ export default (value: string): string => {
     const normalized = value.trim().toLowerCase();
     const extension = extname(normalized).slice(1);
     const lookup = extension || normalized;
-    return Object.hasOwn(types, lookup) ? types[lookup as keyof typeof types] : 'application/octet-stream';
+    return Object.hasOwn(Media, lookup) ? Media[lookup as keyof typeof Media] : 'application/octet-stream';
 };
 
-const types = {
+export const Media = {
     htm: 'text/html',
     html: 'text/html',
     shtml: 'text/html',

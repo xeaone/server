@@ -1,18 +1,19 @@
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { Readable } from 'node:stream';
 
-import type { Body } from '../types.ts';
-import media from './media.ts';
-import messages from './messages.ts';
+import type { Body, Context } from '../types.ts';
+import media from '../media.ts';
+import messages from '../message.ts';
 
 const response = (status: number) => {
-    return ((body?: Body, headers?: HeadersInit): Response => {
-        if (!headers && body instanceof Headers) {
-            headers = body;
-            body = null;
-        }
+    return (context: Context): Response => {
+        // return ((body?: Body, headers?: HeadersInit): Response => {
+        //     if (!headers && body instanceof Headers) {
+        //         headers = body;
+        //         body = null;
+        //     }
 
-        headers = new Headers(headers);
+        // headers = new Headers(headers);
 
         // if (
         //     body === null ||
@@ -28,40 +29,45 @@ const response = (status: number) => {
 
         // status codes that require no body https://fetch.spec.whatwg.org/#statuses
         if (status === 101 || status === 103 || status === 204 || status === 205 || status === 304) {
-            return new Response(null, { status, headers });
+            return new Response(null, { status, headers: context.headers });
         }
 
-        if (body instanceof Blob) {
-            headers.set('content-type', body.type);
-            body = body.stream();
+        if (context.body instanceof Blob) {
+            context.headers.set('content-type', context.body.type);
+            context.body = context.body.stream();
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-        } else if (body instanceof ArrayBuffer) {
-            const bytes = new Uint8Array(body);
-            return new Response(bytes, { status, headers });
-        } else if (ArrayBuffer.isView(body)) {
-            body = new Uint8Array(body.buffer as ArrayBuffer, body.byteOffset, body.byteLength);
-        } else if (body instanceof Readable) {
-            body = Readable.toWeb(body) as ReadableStream;
+        } else if (context.body instanceof ArrayBuffer) {
+            const bytes = new Uint8Array(context.body);
+            return new Response(bytes, { status, headers: context.headers });
+        } else if (ArrayBuffer.isView(context.body)) {
+            context.body = new Uint8Array(
+                context.body.buffer as ArrayBuffer,
+                context.body.byteOffset,
+                context.body.byteLength,
+            );
+        } else if (context.body instanceof Readable) {
+            context.body = Readable.toWeb(context.body) as ReadableStream;
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-        } else if (body instanceof WebReadableStream) {
+        } else if (context.body instanceof WebReadableStream) {
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-            body = body as ReadableStream;
-        } else if (typeof body === 'object') {
-            headers.set('content-type', media('json'));
-            body = JSON.stringify(body);
-        } else if (body === undefined) {
-            headers.set('content-type', media('json'));
-            body = `{ "message": "${messages(status)}" }`;
+            context.body = context.body as ReadableStream;
+        } else if (typeof context.body === 'object') {
+            context.headers.set('content-type', media('json'));
+            context.body = JSON.stringify(context.body);
+        } else if (context.body === undefined) {
+            context.headers.set('content-type', media('json'));
+            context.body = `{ "message": "${messages(status)}" }`;
         } else {
-            body = `${body}`;
+            context.body = `${context.body}`;
         }
 
-        return new Response(body as BodyInit, { status, headers });
-    }) as {
-        (): Response;
-        (headers: Headers): Response;
-        (body?: BodyInit | null, headers?: HeadersInit): Response;
+        return new Response(context.body as BodyInit, { status, headers: context.headers });
     };
+    // }) as {
+    //     (): Response;
+    //     (headers: Headers): Response;
+    //     (body?: BodyInit | null, headers?: HeadersInit): Response;
+    // };
 };
 
 /**

@@ -1,11 +1,11 @@
-type MessagesKey = keyof typeof Messages;
-type MessagesObject = typeof Messages;
+type MessageKey = keyof typeof Message;
+type MessageObject = typeof Message;
 
-export default (code: MessagesKey | number): MessagesObject[MessagesKey] => {
-    return Messages[code as MessagesKey] ?? '';
+export default (code: MessageKey | number): MessageObject[MessageKey] => {
+    return Message[code as MessageKey] ?? '';
 };
 
-export const Messages = {
+export const Message = {
     100: 'Continue',
     101: 'Switching Protocols',
     102: 'Processing',
