@@ -49,6 +49,6 @@ export default function Cache(options: Options = {}) {
             }
         }
 
-        context.response.headers.set('cache-control', value.join(', '));
+        context.headers.set('cache-control', value.join(', '));
     };
 }

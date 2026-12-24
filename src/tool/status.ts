@@ -1,11 +1,11 @@
-type CodesKey = keyof typeof Codes;
-type CodesObject = typeof Codes;
+type StatusKey = keyof typeof Status;
+type StatusObject = typeof Status;
 
-export default (code: CodesKey | string): CodesObject[CodesKey] => {
-    return Codes[code as CodesKey] ?? 0;
+export default (code: StatusKey | string): StatusObject[StatusKey] => {
+    return Status[code as StatusKey] ?? 0;
 };
 
-export const Codes = {
+export const Status = {
     Continue: 100,
     SwitchingProtocols: 101,
     Processing: 102,

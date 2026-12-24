@@ -1,4 +1,6 @@
+import { noContent } from '../tool/response.ts';
 import type { Context } from '../types.ts';
+import { Status } from '../tool/status.ts';
 
 export default function Cors({
     age,
@@ -24,16 +26,19 @@ export default function Cors({
     return (context: Context) => {
         origin = origin || context.url.origin;
 
-        if (expose) context.response.headers.set('access-control-expose-headers', expose);
-        if (credentials) context.response.headers.set('access-control-allow-credentials', credentials);
+        if (expose) context.headers.set('access-control-expose-headers', expose);
+        if (credentials) context.headers.set('access-control-allow-credentials', credentials);
 
-        context.response.headers.set('access-control-max-age', age);
-        context.response.headers.set('access-control-allow-origin', origin);
-        context.response.headers.set('access-control-allow-methods', methods);
-        context.response.headers.set('access-control-allow-headers', headers);
+        context.headers.set('access-control-max-age', age);
+        context.headers.set('access-control-allow-origin', origin);
+        context.headers.set('access-control-allow-methods', methods);
+        context.headers.set('access-control-allow-headers', headers);
 
         if (context.method === 'OPTIONS') {
-            return new Response(null, { status: 204, headers: context.response.headers });
+            // context.status = Status.Continue;
+            // return context.response();
+            return noContent(context.headers);
+            // return new Response(null, { status: 204, headers: context.headers });
         }
     };
 }

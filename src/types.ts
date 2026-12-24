@@ -18,6 +18,8 @@ export type NodeServerOptions = SecureServerOptions & ServerOptions;
 export interface Context {
     // response: Response;
 
+    body: Body;
+    status: number;
     readonly url: URL;
     readonly method: string;
     readonly request: Request;

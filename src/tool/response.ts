@@ -33,47 +33,30 @@ const response = (status: number) => {
 
         if (body instanceof Blob) {
             headers.set('content-type', body.type);
-            // body = body.stream();
-            return new Response(body, { status, headers });
+            body = body.stream();
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-        }
-
-        if (body instanceof ArrayBuffer) {
+        } else if (body instanceof ArrayBuffer) {
             const bytes = new Uint8Array(body);
             return new Response(bytes, { status, headers });
-        }
-
-        if (ArrayBuffer.isView(body)) {
-            const bytes = new Uint8Array(body.buffer as ArrayBuffer, body.byteOffset, body.byteLength);
-            return new Response(bytes, { status, headers });
-        }
-
-        if (body instanceof Readable || body instanceof ReadableStream) {
-            const readable = Readable.toWeb(body);
+        } else if (ArrayBuffer.isView(body)) {
+            body = new Uint8Array(body.buffer as ArrayBuffer, body.byteOffset, body.byteLength);
+        } else if (body instanceof Readable) {
+            body = Readable.toWeb(body) as ReadableStream;
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-            return new Response(readable, { status, headers });
-        }
-
-        if (body instanceof WebReadableStream) {
+        } else if (body instanceof WebReadableStream) {
             // if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
-            return new Response(body, { status, headers });
-        }
-
-        if (typeof body === 'object') {
+            body = body as ReadableStream;
+        } else if (typeof body === 'object') {
             headers.set('content-type', media('json'));
             body = JSON.stringify(body);
-            return new Response(body, { status, headers });
-        }
-
-        if (body === undefined) {
+        } else if (body === undefined) {
             headers.set('content-type', media('json'));
             body = `{ "message": "${messages(status)}" }`;
-            return new Response(body, { status, headers });
         } else {
             body = `${body}`;
         }
 
-        return new Response(body, { status, headers });
+        return new Response(body as BodyInit, { status, headers });
     }) as {
         (): Response;
         (headers: Headers): Response;
