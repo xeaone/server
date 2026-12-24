@@ -1,8 +1,8 @@
 import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 
 import type {
-    IncomingMessage as HttpRequest,
     Server as HttpServer,
+    IncomingMessage as HttpRequest,
     ServerResponse as HttpResponse,
 } from 'node:http';
 
