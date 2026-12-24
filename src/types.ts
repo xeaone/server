@@ -10,10 +10,10 @@ import { methods } from './variables.ts';
 
 export type NodeRequest = Http2ServerRequest | IncomingMessage;
 export type NodeResponse = Http2ServerResponse | ServerResponse;
-
+export type NodeServerOptions = SecureServerOptions & ServerOptions;
 export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
 
-export type NodeServerOptions = SecureServerOptions & ServerOptions;
+export type State = Map<symbol, any>;
 
 export type Body =
     | null
@@ -35,6 +35,11 @@ export interface Context {
     readonly request: Request;
 
     /**
+     * Storage that can used to cache or share data between handles.
+     */
+    readonly state: State;
+
+    /**
      * Create a new Response and uses the context.headers, context.body, and context.status.
      */
     readonly response: Response;
@@ -53,12 +58,8 @@ export interface Context {
     // readonly output: NodeResponse | undefined;
 }
 
-export type Handle = (context: Context) => Promise<Response | void> | Response | void;
-
 export type Methods = (typeof methods)[number];
-
-export type Exclude = [method: Methods, path: string, ...paths: string[]];
-
+export type Handle = (context: Context) => Promise<Response | void> | Response | void;
 export type Listener = (request: Request) => Promise<Response | void> | Response | void;
 
 export interface Options {
@@ -68,18 +69,6 @@ export interface Options {
     version?: 2 | 1;
     hostname?: string;
 }
-
-// export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
-
-// export interface Handler {
-//     handle: Handle;
-//     method: Methods;
-//     // https://developer.mozilla.org/en-US/docs/Web/API/URLPattern/URLPattern
-//     pattern: URLPattern;
-// }
-
-export type Code = number;
-export type Head = Record<string, string>;
 
 export type Method =
     | 'GET'

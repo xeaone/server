@@ -7,10 +7,10 @@ import Cache from './handler/cache.ts';
 import Cors from './handler/cors.ts';
 import File from './handler/file.ts';
 
-import Messages from './message.ts';
-import Codes from './status.ts';
+// import Messages from './message.ts';
+// import * as Status from './status.ts';
 
-import Server from './node/server.ts';
+import Server from './server.ts';
 import Handler from './handler.ts';
 import Context from './context.ts';
 
@@ -37,10 +37,10 @@ export {
     Handler as handler,
     Context,
     Context as context,
-    Codes,
-    Codes as codes,
-    Messages,
-    Messages as messages,
+    // Status,
+    // Status as status,
+    // Messages,
+    // Messages as messages,
 };
 
 export default {
@@ -70,9 +70,9 @@ export default {
     Context,
     context: Context,
 
-    Codes,
-    codes: Codes,
+    // Status,
+    // status: Status,
 
-    Messages,
-    messages: Messages,
+    // Messages,
+    // messages: Messages,
 } as const;

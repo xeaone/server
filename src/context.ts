@@ -1,4 +1,4 @@
-import type { Context, Body } from './types.ts';
+import type { Context, Body, State } from './types.ts';
 
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { Readable } from 'node:stream';
@@ -7,9 +7,10 @@ import media from './media.ts';
 import message from './message.ts';
 
 export default (request: Request): Context => {
-    const method = request.method;
     const url = new URL(request.url);
+    const method = request.method;
     const headers = new Headers();
+    const state: State = new Map();
 
     let status: number = 200;
     let body: Body;
@@ -45,6 +46,10 @@ export default (request: Request): Context => {
 
         set body(data: Body) {
             body = data;
+        },
+
+        get state() {
+            return state;
         },
 
         get response() {
