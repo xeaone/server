@@ -1,4 +1,4 @@
-import type { NodeServerOptions, Options, NodeRequest, NodeResponse, Listener } from '../types.ts';
+import type { NodeServerOptions, NodeRequest, NodeResponse, Listener } from '../types.ts';
 
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -12,14 +12,7 @@ import { entryFolder } from './tool.ts';
 const entry = entryFolder();
 
 export default (
-    {
-        key = '',
-        cert = '',
-        port = 0,
-        version = 1,
-        hostname = '0.0.0.0',
-        ...options
-    }: Options & NodeServerOptions,
+    { key = '', cert = '', port = 0, version = 1, hostname = '0.0.0.0', ...options }: any & NodeServerOptions,
     listener: Listener,
 ) => {
     const secure = !!key && !!cert;

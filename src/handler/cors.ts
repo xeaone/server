@@ -1,7 +1,7 @@
 import { NoContent } from '../status.ts';
 import type { Context } from '../types.ts';
 
-export default ({
+export default function Cors({
     maxAge,
     exposeHeaders,
     allowOrigin,
@@ -15,7 +15,7 @@ export default ({
     allowHeaders?: string;
     allowMethods?: string;
     allowCredentials?: string;
-} = {}) => {
+} = {}) {
     maxAge = maxAge || '';
     exposeHeaders = exposeHeaders || '';
     allowOrigin = allowOrigin || '';
@@ -39,4 +39,4 @@ export default ({
             return context.response;
         }
     };
-};
+}

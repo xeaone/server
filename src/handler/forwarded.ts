@@ -11,7 +11,7 @@ type Forwarded = {
     proto: Array<string>;
 };
 
-export default () => {
+export default function Forwarded() {
     return (context: Context): Forwarded => {
         const forwarded: Forwarded = {
             by: [],
@@ -40,6 +40,6 @@ export default () => {
             }
         }
 
-        return forwarded;
+        // return forwarded;
     };
-};
+}

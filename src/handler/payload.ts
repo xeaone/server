@@ -1,21 +1,21 @@
 // import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
 import type { Context } from '../types.ts';
 
-type Options = {
+type PayloadOptions = {
     methods?: string[];
     parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
 };
 
-interface State {
+interface PayloadState {
     data: any;
     ran: boolean;
-    options: Options;
+    options: PayloadOptions;
 }
 
 export const payloadSymbol = Symbol('payload');
 
 export const payloadData = async (context: Context) => {
-    const state = context.state.get(payloadSymbol) as undefined | State;
+    const state = context.state.get(payloadSymbol) as undefined | PayloadState;
     if (!state) throw new Error('Payload - not initialized');
 
     const contentLength = context.request.headers.get('content-length');
@@ -60,11 +60,11 @@ export const payloadData = async (context: Context) => {
  * Creates middleware that parses request bodies and exposes the result as `context.payload`.
  * By default, it selects the parser from the request's Content-Type header.
  */
-export default (options: Options = {}) => {
+export default function Payload(options: PayloadOptions = {}) {
     options.parse = options?.parse ?? 'auto';
     options.methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
 
     return (context: Context): void => {
         context.state.set(payloadSymbol, { options, data: null, ran: false });
     };
-};
+}

@@ -1,5 +1,11 @@
 import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
-import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
+
+import type {
+    IncomingMessage as HttpRequest,
+    Server as HttpServer,
+    ServerResponse as HttpResponse,
+} from 'node:http';
+
 import type { SecureServerOptions, ServerOptions } from 'node:http2';
 import type { Server as HttpsServer } from 'node:https';
 
@@ -8,8 +14,8 @@ import { methods } from './variables.ts';
 // export type NodeRequest = Http2ServerRequest & IncomingMessage;
 // export type NodeResponse = Http2ServerResponse & ServerResponse;
 
-export type NodeRequest = Http2ServerRequest | IncomingMessage;
-export type NodeResponse = Http2ServerResponse | ServerResponse;
+export type NodeRequest = Http2ServerRequest | HttpRequest;
+export type NodeResponse = Http2ServerResponse | HttpResponse;
 export type NodeServerOptions = SecureServerOptions & ServerOptions;
 export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
 
@@ -62,13 +68,13 @@ export type Methods = (typeof methods)[number];
 export type Handle = (context: Context) => Promise<Response | void> | Response | void;
 export type Listener = (request: Request) => Promise<Response | void> | Response | void;
 
-export interface Options {
-    key?: string;
-    cert?: string;
-    port?: number;
-    version?: 2 | 1;
-    hostname?: string;
-}
+// export interface Options {
+//     key?: string;
+//     cert?: string;
+//     port?: number;
+//     version?: 2 | 1;
+//     hostname?: string;
+// }
 
 export type Method =
     | 'GET'

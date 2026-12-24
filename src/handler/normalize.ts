@@ -9,12 +9,12 @@ import type { Context } from '../types.ts';
  * - redirect `https = false`
  */
 
-interface Options {
+interface NormalizeOptions {
     www?: boolean;
     https?: boolean;
 }
 
-export default (options?: Options) => {
+export default function Normalize(options?: NormalizeOptions) {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
 
@@ -68,4 +68,4 @@ export default (options?: Options) => {
             return context.response;
         }
     };
-};
+}

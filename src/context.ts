@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import media from './media.ts';
 import message from './message.ts';
 
-export default (request: Request): Context => {
+export default function Context(request: Request): Context {
     const url = new URL(request.url);
     const method = request.method;
     const headers = new Headers();
@@ -86,4 +86,4 @@ export default (request: Request): Context => {
             return new Response(body as BodyInit, { status, headers });
         },
     };
-};
+}

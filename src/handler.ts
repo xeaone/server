@@ -3,7 +3,11 @@ import type { Context, Handle } from './types.ts';
 /**
  *
  */
-export default (methods: string | string[], paths: string | string[], ...handles: Array<Handle>): Handle => {
+export default function Handler(
+    methods: string | string[],
+    paths: string | string[],
+    ...handles: Array<Handle>
+): Handle {
     methods = typeof methods === 'string' ? [methods] : methods;
     paths = typeof paths === 'string' ? [paths] : paths;
 
@@ -23,4 +27,4 @@ export default (methods: string | string[], paths: string | string[], ...handles
             }
         }
     };
-};
+}

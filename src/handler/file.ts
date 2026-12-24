@@ -11,7 +11,7 @@ import { NotFound, NotModified, OK, PartialContent, RangeNotSatisfiable } from '
 
 const entry = entryFolder();
 
-interface Options {
+interface FileOptions {
     spa?: boolean;
     path?: string;
 }
@@ -115,7 +115,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
     return context.response;
 };
 
-export default (options?: Options) => {
+export default function File(options?: FileOptions) {
     if (!options?.path) throw new Error('File - root required');
 
     const spa = options?.spa ?? false;
@@ -172,4 +172,4 @@ export default (options?: Options) => {
         context.status = NotFound;
         return context.response;
     };
-};
+}

@@ -1,10 +1,18 @@
-import type { Handle, Listener, Options } from './types.ts';
+import type { Handle, Listener } from './types.ts';
 
 import Instance from './node/instance.ts';
 import Handler from './handler.ts';
 import Context from './context.ts';
 
-export default (options: Options) => {
+interface Options {
+    key?: string;
+    cert?: string;
+    port?: number;
+    version?: 2 | 1;
+    hostname?: string;
+}
+
+export default function Server(options: Options) {
     const handles: Array<Handle> = [];
 
     const listener: Listener = async (request) => {
@@ -33,4 +41,4 @@ export default (options: Options) => {
             return this;
         },
     };
-};
+}

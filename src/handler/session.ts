@@ -8,11 +8,12 @@ const minute = second * 60;
 const hour = minute * 60;
 const day = hour * 24;
 
-type Data = Record<string, any>;
 type Callback = (context: Context) => Promise<void> | void;
 type Exclude = [method: string, path: string, ...paths: string[]];
 
-interface Options {
+type SessionData = Record<string, any>;
+
+interface SessionOptions {
     secret: string;
 
     name?: string;
@@ -29,9 +30,9 @@ interface Options {
     unauthorized?: Callback;
 }
 
-interface State {
-    data: Data;
-    options: Options;
+interface SessionState {
+    data: SessionData;
+    options: SessionOptions;
 }
 
 const excluded = (method: string, path: string, excludes?: Exclude[]) => {
@@ -44,7 +45,7 @@ const excluded = (method: string, path: string, excludes?: Exclude[]) => {
         : false;
 };
 
-const extract = (options: Options, cookie: string): Data | null => {
+const extract = (options: SessionOptions, cookie: string): SessionData | null => {
     const { secret, expiration } = options;
 
     if (!cookie) return null;
@@ -78,8 +79,8 @@ const extract = (options: Options, cookie: string): Data | null => {
 
 export const sessionSymbol = Symbol('session');
 
-export const sessionCreate = (context: Context, data: Data) => {
-    const state = context.state.get(sessionSymbol) as undefined | State;
+export const sessionCreate = (context: Context, data: SessionData) => {
+    const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
 
     const { secret, name, secure, httpOnly, sameSite, domain, expiration } = state.options;
@@ -109,7 +110,7 @@ export const sessionCreate = (context: Context, data: Data) => {
 };
 
 export const sessionRemove = (context: Context) => {
-    const state = context.state.get(sessionSymbol) as undefined | State;
+    const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
 
     const { name, secure, httpOnly, sameSite } = state.options;
@@ -125,13 +126,13 @@ export const sessionRemove = (context: Context) => {
     context.headers.set('set-cookie', cookie);
 };
 
-export const sessionData = (context: Context): Data => {
-    const state = context.state.get(sessionSymbol) as undefined | State;
+export const sessionData = (context: Context): SessionData => {
+    const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
     return state.data;
 };
 
-export default (options: Options) => {
+export default function Session(options: SessionOptions) {
     if (!options) throw new Error('Session - options required');
     if (!options.secret) throw new Error('Session - secret required');
 
@@ -187,4 +188,4 @@ export default (options: Options) => {
             await options.validate(context);
         }
     };
-};
+}

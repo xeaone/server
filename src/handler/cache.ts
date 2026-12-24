@@ -4,7 +4,7 @@ import type { Context } from '../types.ts';
  * @link https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
  */
 
-interface Options {
+interface CacheOptions {
     maxAge?: number;
     public?: boolean;
     noStore?: boolean;
@@ -13,7 +13,7 @@ interface Options {
     mustRevalidate?: boolean;
 }
 
-export default (options: Options = {}) => {
+export default function Cache(options: CacheOptions = {}) {
     options = {
         maxAge: 0,
         public: false,
@@ -51,4 +51,4 @@ export default (options: Options = {}) => {
 
         context.headers.set('cache-control', value.join(', '));
     };
-};
+}

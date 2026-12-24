@@ -28,7 +28,7 @@ type CrossOriginResourcePolicy = '' | 'same-site' | 'same-origin' | 'cross-origi
 type CrossOriginEmbedderPolicy = '' | 'unsafe-none' | 'require-corp' | 'credentialless';
 type CrossOriginOpenerPolicy = '' | 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin';
 
-export default () => {
+export default function Defenders() {
     const settings = {
         contentSecurityPolicyDefaultSrc: `'self'`,
         contentSecurityPolicyBaseUri: '',
@@ -187,4 +187,4 @@ export default () => {
 
         if (settings.xXssProtection) context.headers.set('x-xss-protection', settings.xXssProtection);
     };
-};
+}
