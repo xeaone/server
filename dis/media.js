@@ -1,5 +1,11 @@
 import { extname } from 'node:path';
-const types = {
+export default (value) => {
+    const normalized = value.trim().toLowerCase();
+    const extension = extname(normalized).slice(1);
+    const lookup = extension || normalized;
+    return Object.hasOwn(Media, lookup) ? Media[lookup] : 'application/octet-stream';
+};
+export const Media = {
     htm: 'text/html',
     html: 'text/html',
     shtml: 'text/html',
@@ -107,14 +113,6 @@ const types = {
     asx: 'video/x-ms-asf',
     asf: 'video/x-ms-asf',
     wmv: 'video/x-ms-wmv',
-    avi: 'video/x-msvideo'
-};
-export default (value) => {
-    const normalized = value.trim().toLowerCase();
-    const extension = extname(normalized).slice(1);
-    const lookup = extension || normalized;
-    return Object.hasOwn(types, lookup)
-        ? types[lookup]
-        : 'application/octet-stream';
+    avi: 'video/x-msvideo',
 };
 //# sourceMappingURL=media.js.map

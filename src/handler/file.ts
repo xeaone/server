@@ -7,7 +7,6 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { entryFolder } from '../node/tool.ts';
 
 import media from '../media.ts';
-import { NotFound, NotModified, OK, PartialContent, RangeNotSatisfiable } from '../status.ts';
 
 const entry = entryFolder();
 
@@ -65,21 +64,20 @@ const parseRange = function (range: string | undefined, size: number) {
 const send = async (context: Context, path: string, stats: Stats): Promise<Response> => {
     const contentType = media(path);
 
-    // date header if access timestamp is available
-    if (stats.atime) context.headers.set('date', stats.atime.toUTCString());
-
     // last modified header if modification timestamp is available
     if (stats.mtime) context.headers.set('last-modified', stats.mtime.toUTCString());
-
-    context.headers.set('cache-control', 'max-age=0, must-revalidate');
-    context.headers.set('content-type', contentType);
 
     // return 304 Not Modified if the resource has not changed
     const modifiedHeader = context.request.headers.get('if-modified-since');
     if (modifiedHeader && stats.mtime.toUTCString() === modifiedHeader) {
-        context.status = NotModified;
-        return context.response;
+        return context.notModified();
     }
+
+    // date header if access timestamp is available
+    if (stats.atime) context.headers.set('date', stats.atime.toUTCString());
+
+    context.headers.set('cache-control', 'max-age=0, must-revalidate');
+    context.headers.set('content-type', contentType);
 
     // const ifNoneMatchValue = context.request.headers['if-none-match'];
     // const requestTag = ifNoneMatchValue;
@@ -89,10 +87,9 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
 
     const range = parseRange(context.request.headers.get('range') ?? undefined, stats.size);
     if (!range) {
-        context.headers.set('content-length', `${stats.size}`);
-        context.status = OK;
-        context.body = createReadStream(path);
-        return context.response;
+        const stream = createReadStream(path);
+        context.head({ 'content-length': `${stats.size}` });
+        return context.ok(stream);
     }
 
     // clamps the range header value
@@ -101,18 +98,16 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
 
     // return 416 Range Not Satisfiable
     if (stats.size <= start) {
-        context.headers.set('content-range', `bytes */${stats.size}`);
-        context.status = RangeNotSatisfiable;
-        return context.response;
+        context.head({ 'content-range': `bytes */${stats.size}` });
+        return context.rangeNotSatisfiable();
     }
 
     context.headers.set('accept-ranges', 'bytes');
     context.headers.set('content-range', `bytes ${start}-${end}/${stats.size}`);
     context.headers.set('content-length', `${end - start + 1}`);
 
-    context.body = createReadStream(path, { start, end });
-    context.status = PartialContent;
-    return context.response;
+    const body = createReadStream(path, { start, end });
+    return context.partialContent(body);
 };
 
 export default function File(options?: FileOptions) {
@@ -157,8 +152,7 @@ export default function File(options?: FileOptions) {
 
         // if there is an extension and it is not an index.html return not found
         if (!path.endsWith('index.html') && path.includes('.')) {
-            context.status = NotFound;
-            return context.response;
+            return context.notFound();
         }
 
         if (spa) {
@@ -169,7 +163,6 @@ export default function File(options?: FileOptions) {
             }
         }
 
-        context.status = NotFound;
-        return context.response;
+        return context.notFound();
     };
 }

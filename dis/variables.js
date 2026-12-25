@@ -1,6 +1,4 @@
-import { realpathSync } from 'node:fs';
-import { dirname } from 'node:path';
-export const entry = dirname(realpathSync(process.argv[1]));
+// export const END = Symbol('END');
 export const methods = [
     // upper
     'GET',
@@ -26,7 +24,7 @@ export const methods = [
     'connect',
     // wild
     'ANY',
-    'any'
+    'any',
     // '*'
 ];
 //# sourceMappingURL=variables.js.map

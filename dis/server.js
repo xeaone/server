@@ -3,10 +3,16 @@ import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createSecureServer as createHttps2Server, createServer as createHttp2Server } from 'node:http2';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { toWebRequest } from './node/tool.js';
+import { entryFolder } from './node/tool.js';
+import Handler from './handler.js';
 import Context from './context.js';
-import { entry } from './variables.js';
-const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.0', ...options } = {}) => {
-    const handlers = [];
+// import { END } from './variables.ts';
+const entry = entryFolder();
+export default function Server({ key = '', cert = '', port = 0, version = 1, hostname = '0.0.0.0', ...options } = {}) {
+    const handles = [];
     const secure = !!key && !!cert;
     if (key) {
         key = readFileSync(resolve(entry, key), 'utf8');
@@ -23,30 +29,57 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
                 : version === 1
                     ? createHttpServer(options)
                     : createHttps2Server(options);
+    const listener = async (request) => {
+        const context = Context(request);
+        for (const handle of handles) {
+            const result = await handle(context);
+            if (result instanceof Response)
+                return result;
+        }
+    };
     instance.on('request', async (request, response) => {
         try {
-            const context = new Context(request, response, instance);
-            for (const handler of handlers) {
-                if (response.writableEnded) {
-                    break;
-                }
-                else {
-                    if (!['any', 'ANY'].includes(handler.method) &&
-                        handler.method.toUpperCase() !== context.method.toUpperCase()) {
-                        continue;
+            if (listener) {
+                const webRequest = toWebRequest(request);
+                const webResponse = await listener(webRequest);
+                if (webResponse) {
+                    response.statusCode = webResponse.status;
+                    if (webResponse.statusText) {
+                        response.statusMessage = webResponse.statusText;
                     }
-                    if (!handler.pattern.test(context.url))
-                        continue;
-                    await handler.handle(context);
+                    webResponse.headers.forEach((value, key) => {
+                        if (key.toLowerCase() !== 'set-cookie') {
+                            response.setHeader(key, value);
+                        }
+                    });
+                    const cookies = webResponse.headers.getSetCookie();
+                    if (cookies.length > 0) {
+                        response.setHeader('Set-Cookie', cookies);
+                    }
+                    if (webResponse.body) {
+                        const nodeStream = Readable.fromWeb(webResponse.body);
+                        try {
+                            await pipeline(nodeStream, response);
+                        }
+                        catch (error) {
+                            const code = error?.code ?? '';
+                            if (code !== 'ERR_STREAM_PREMATURE_CLOSE' && code !== 'ECONNRESET') {
+                                throw error;
+                            }
+                        }
+                    }
+                    else {
+                        response.end();
+                    }
                 }
             }
-            if (!response.headersSent && !response.writableEnded) {
-                response.writeHead(404);
-                response.end(`{ "message": "Not Found" }`);
-            }
-            else if (!response.writableEnded) {
-                response.end();
-            }
+            // if (!response.headersSent && !response.writableEnded) {
+            //     response.statusCode = 404;
+            //     response.setHeader('content-type', 'application/json');
+            //     response.end(`{ "message": "Not Found" }`);
+            // } else if (!response.writableEnded) {
+            //     response.end();
+            // }
         }
         catch (e) {
             const error = e instanceof Error ? e : new Error(String(e));
@@ -55,82 +88,37 @@ const Server = ({ key = '', cert = '', port = 0, version = 2, hostname = '0.0.0.
             console.error(`${request.method} ${request.url}`);
             console.error(error);
             if (!response.headersSent) {
-                response.writeHead(code, { 'Content-Type': 'application/json' });
+                response.statusCode = code;
+                response.setHeader('content-type', 'application/json');
             }
             if (!response.writableEnded) {
                 response.end(`{ "message": "${message}" }`);
             }
         }
     });
-    return {
-        instance,
-        add(method, pathname, handles) {
-            const pattern = new URLPattern({ pathname }, { ignoreCase: true });
-            handles.forEach((handle) => handlers.push({ handle, method, pattern }));
-        },
-        /** handle for any method or any path  */
-        use(...handles) {
-            this.add('any', '/*', handles);
-        },
-        /** http method based handlers */
-        get(path, ...handles) {
-            this.add('get', path, handles);
-            return this;
-        },
-        query(path, ...handles) {
-            this.add('query', path, handles);
-            return this;
-        },
-        head(path, ...handles) {
-            this.add('head', path, handles);
-            return this;
-        },
-        post(path, ...handles) {
-            this.add('post', path, handles);
-            return this;
-        },
-        put(path, ...handles) {
-            this.add('put', path, handles);
-            return this;
-        },
-        connect(path, ...handles) {
-            this.add('connect', path, handles);
-            return this;
-        },
-        delete(path, ...handles) {
-            this.add('delete', path, handles);
-            return this;
-        },
-        options(path, ...handles) {
-            this.add('options', path, handles);
-            return this;
-        },
-        patch(path, ...handles) {
-            this.add('patch', path, handles);
-            return this;
-        },
-        trace(path, ...handles) {
-            this.add('trace', path, handles);
-            return this;
-        },
-        any(path, ...handles) {
-            this.add('any', path, handles);
-            return this;
-        },
-        /** server controls */
-        start() {
-            return new Promise((resolve, reject) => {
-                instance.on('error', (error) => reject(error));
-                instance.listen(port, hostname, () => resolve());
-            });
-        },
-        stop() {
-            return new Promise((resolve, reject) => {
-                instance.on('error', (error) => reject(error));
-                instance.close(() => resolve());
-            });
-        },
+    const start = () => new Promise((resolve, reject) => {
+        instance.on('error', (error) => reject(error));
+        instance.listen(port, hostname, () => resolve());
+    });
+    const stop = () => new Promise((resolve, reject) => {
+        instance.on('error', (error) => reject(error));
+        instance.close(() => resolve());
+    });
+    const use = (handle) => {
+        handles.push(handle);
+        return self;
     };
-};
-export default Server;
+    const add = (methods, paths, ...rest) => {
+        const handle = Handler.apply(undefined, [methods, paths, ...rest]);
+        handles.push(handle);
+        return self;
+    };
+    const self = {
+        start,
+        stop,
+        use,
+        add,
+    };
+    return self;
+}
 //# sourceMappingURL=server.js.map

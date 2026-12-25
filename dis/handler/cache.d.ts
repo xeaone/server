@@ -1,8 +1,8 @@
-import type Context from '../context.ts';
+import type { Context } from '../types.ts';
 /**
  * @link https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
  */
-interface Options {
+interface CacheOptions {
     maxAge?: number;
     public?: boolean;
     noStore?: boolean;
@@ -10,6 +10,6 @@ interface Options {
     private?: boolean;
     mustRevalidate?: boolean;
 }
-export default function Cache(options?: Options): (context: Context) => void;
+export default function Cache(options?: CacheOptions): (context: Context) => void;
 export {};
 //# sourceMappingURL=cache.d.ts.map

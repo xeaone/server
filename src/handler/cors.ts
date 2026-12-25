@@ -1,4 +1,3 @@
-import { NoContent } from '../status.ts';
 import type { Context } from '../types.ts';
 
 export default function Cors({
@@ -35,8 +34,7 @@ export default function Cors({
         context.headers.set('access-control-allow-headers', allowHeaders);
 
         if (context.method === 'OPTIONS') {
-            context.status = NoContent;
-            return context.response;
+            return context.noContent();
         }
     };
 }

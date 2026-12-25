@@ -34,8 +34,8 @@ export default function Normalize(options) {
             url.pathname = path;
         }
         if (redirect) {
-            context.response.writeHead(301, { Location: url.href });
-            context.response.end();
+            context.headers.set('Location', url.href);
+            return context.movedPermanently();
         }
     };
 }

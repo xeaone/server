@@ -29,6 +29,7 @@ export default (
             if (data === undefined) {
                 return status;
             } else {
+                status = data;
                 return this;
             }
         },
@@ -64,10 +65,7 @@ export default (
             if (data === undefined) {
                 return body;
             } else {
-                // status codes that require no body https://fetch.spec.whatwg.org/#statuses
-                if (status === 101 || status === 103 || status === 204 || status === 205 || status === 304) {
-                    body = null;
-                } else if (data === undefined || data === null) {
+                if (data === undefined || data === null) {
                     headers.set('content-type', media('json'));
                     body = `{ "message": "${message(status)}" }`;
                 } else if (data instanceof Blob) {
@@ -91,11 +89,17 @@ export default (
         },
 
         end(endStatus?: number, endBody?: Body, endHeaders?: Head) {
+            if (endStatus !== undefined) status = endStatus;
             if (endBody !== undefined) this.body(endBody);
-            if (endStatus !== undefined) this.status(endStatus);
             if (endHeaders !== undefined) this.head(endHeaders);
-            return new Response(body, { status, headers })
-            // return END;
+
+            // status codes that require no body https://fetch.spec.whatwg.org/#statuses
+            const finalBody =
+                status === 101 || status === 103 || status === 204 || status === 205 || status === 304
+                    ? null
+                    : body;
+
+            return new Response(finalBody, { status, headers })
         },
 
         response() {

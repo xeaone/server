@@ -1,26 +1,23 @@
-export default function Cors({ age, origin, expose, headers, methods, credentials, } = {}) {
-    age = age || '';
-    expose = expose || '';
-    headers = headers || '';
-    methods = methods || '';
-    credentials = credentials || '';
+export default function Cors({ maxAge, exposeHeaders, allowOrigin, allowHeaders, allowMethods, allowCredentials, } = {}) {
+    maxAge = maxAge || '';
+    exposeHeaders = exposeHeaders || '';
+    allowOrigin = allowOrigin || '';
+    allowHeaders = allowHeaders || '';
+    allowMethods = allowMethods || '';
+    allowCredentials = allowCredentials || '';
     return (context) => {
-        origin = origin || context.url.origin;
-        if (expose)
-            context.head({ 'access-control-expose-headers': expose });
-        if (credentials)
-            context.head({ 'access-control-allow-credentials': credentials });
-        context.head({
-            'access-control-max-age': age,
-            'access-control-allow-origin': origin,
-            'access-control-allow-methods': methods,
-            'access-control-allow-headers': headers,
-        });
-        if (context.method !== 'OPTIONS')
-            return;
-        // might need to check the following headers
-        // Access-Control-Request-Method, Access-Control-Request-Headers, Origin
-        context.noContent();
+        allowOrigin = allowOrigin || context.url.origin;
+        if (exposeHeaders)
+            context.headers.set('access-control-expose-headers', exposeHeaders);
+        if (allowCredentials)
+            context.headers.set('access-control-allow-credentials', allowCredentials);
+        context.headers.set('access-control-max-age', maxAge);
+        context.headers.set('access-control-allow-origin', allowOrigin);
+        context.headers.set('access-control-allow-methods', allowMethods);
+        context.headers.set('access-control-allow-headers', allowHeaders);
+        if (context.method === 'OPTIONS') {
+            return context.noContent();
+        }
     };
 }
 //# sourceMappingURL=cors.js.map

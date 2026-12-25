@@ -1,50 +1,58 @@
-import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
+export const payloadSymbol = Symbol('payload');
+export const payloadData = async (context) => {
+    const state = context.state.get(payloadSymbol);
+    if (!state)
+        throw new Error('Payload - not initialized');
+    const contentLength = context.request.headers.get('content-length');
+    const transferEncoding = context.request.headers.get('transfer-encoding');
+    const noBody = !(transferEncoding || Number(contentLength) > 0);
+    if (noBody)
+        return state.data;
+    if (state.ran)
+        return state.data;
+    state.ran = true;
+    const contentType = context.request.headers.get('content-type') || '';
+    if (state.options.methods?.includes(context.method)) {
+        if (state.options.parse === 'auto') {
+            if (contentType.includes('text/plain')) {
+                state.data = await context.request.text();
+            }
+            else if (contentType.includes('application/json')) {
+                state.data = await context.request.json();
+            }
+            else if (contentType.includes('application/x-www-form-urlencoded')) {
+                // const body = await context.request.text();
+                // data = Object.fromEntries(new URLSearchParams(body));
+            }
+        }
+        else if (state.options.parse === 'json') {
+            state.data = await context.request.json();
+        }
+        else if (state.options.parse === 'text') {
+            state.data = await context.request.text();
+        }
+        else if (state.options.parse === 'blob') {
+            state.data = await context.request.blob();
+        }
+        else if (state.options.parse === 'arrayBuffer') {
+            state.data = await context.request.arrayBuffer();
+        }
+        else if (state.options.parse === 'urlencoded') {
+            const body = await context.request.text();
+            state.data = Object.fromEntries(new URLSearchParams(body));
+        }
+    }
+    return state.data;
+};
 /**
  * Creates middleware that parses request bodies and exposes the result as `context.payload`.
  * By default, it selects the parser from the request's Content-Type header.
  */
-export default function Payload(options) {
-    const parse = options?.parse ?? 'auto';
-    const methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
-    return async (context) => {
-        let payload;
-        const contentLength = context.request.headers['content-length'];
-        const transferEncoding = context.request.headers['transfer-encoding'];
-        const hasBody = transferEncoding || Number(contentLength) > 0;
-        if (!hasBody)
-            return;
-        const contentType = context.request.headers['content-type'] || '';
-        if (methods.includes(context.method)) {
-            if (parse === 'auto') {
-                if (contentType.includes('text/plain')) {
-                    payload = await text(context.request);
-                }
-                else if (contentType.includes('application/json')) {
-                    payload = await json(context.request);
-                }
-                else if (contentType.includes('application/x-www-form-urlencoded')) {
-                    const body = await text(context.request);
-                    payload = Object.fromEntries(new URLSearchParams(body));
-                }
-            }
-            else if (parse === 'json') {
-                payload = await json(context.request);
-            }
-            else if (parse === 'text') {
-                payload = await text(context.request);
-            }
-            else if (parse === 'blob') {
-                payload = await blob(context.request);
-            }
-            else if (parse === 'arrayBuffer') {
-                payload = await arrayBuffer(context.request);
-            }
-            else if (parse === 'urlencoded') {
-                const body = await text(context.request);
-                payload = Object.fromEntries(new URLSearchParams(body));
-            }
-        }
-        context.define('payload', payload);
+export default function Payload(options = {}) {
+    options.parse = options?.parse ?? 'auto';
+    options.methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
+    return (context) => {
+        context.state.set(payloadSymbol, { options, data: null, ran: false });
     };
 }
 //# sourceMappingURL=payload.js.map

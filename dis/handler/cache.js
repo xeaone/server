@@ -32,7 +32,7 @@ export default function Cache(options = {}) {
                 }
             }
         }
-        context.response.setHeader('cache-control', value.join(', '));
+        context.headers.set('cache-control', value.join(', '));
     };
 }
 //# sourceMappingURL=cache.js.map

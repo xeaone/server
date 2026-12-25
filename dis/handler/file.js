@@ -1,7 +1,8 @@
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
-import { entry } from '../variables.js';
-import media from '../tool/media.js';
+import { entryFolder } from '../node/tool.js';
+import media from '../media.js';
+const entry = entryFolder();
 const fileStat = (path) => {
     try {
         return statSync(path);
@@ -48,47 +49,45 @@ const parseRange = function (range, size) {
         }
     }
 };
-const send = (context, path, stats) => {
-    const contentType = media(path) ?? media('application/octet-stream');
-    // date header if access timestamp is available
-    if (stats.atime)
-        context.response.setHeader('date', stats.atime.toUTCString());
+const send = async (context, path, stats) => {
+    const contentType = media(path);
     // last modified header if modification timestamp is available
     if (stats.mtime)
-        context.response.setHeader('last-modified', stats.mtime.toUTCString());
-    context.response.setHeader('cache-control', 'max-age=0, must-revalidate');
-    const modifiedHeader = context.request.headers['if-modified-since'];
+        context.headers.set('last-modified', stats.mtime.toUTCString());
+    // return 304 Not Modified if the resource has not changed
+    const modifiedHeader = context.request.headers.get('if-modified-since');
     if (modifiedHeader && stats.mtime.toUTCString() === modifiedHeader) {
         return context.notModified();
     }
+    // date header if access timestamp is available
+    if (stats.atime)
+        context.headers.set('date', stats.atime.toUTCString());
+    context.headers.set('cache-control', 'max-age=0, must-revalidate');
+    context.headers.set('content-type', contentType);
     // const ifNoneMatchValue = context.request.headers['if-none-match'];
     // const requestTag = ifNoneMatchValue;
-    // context.response.setHeader('etag', responseTag);
+    // headers.set('etag', requestTag);
     // const responseTag = tag(stats);
-    // if (requestTag === responseTag) {
-    //     return context.notModified();
-    // }
-    const rangeHeader = context.request.headers['range'];
-    const range = parseRange(rangeHeader, stats.size);
+    // if (requestTag === responseTag) return 304;
+    const range = parseRange(context.request.headers.get('range') ?? undefined, stats.size);
     if (!range) {
-        context.response.setHeader('content-type', contentType);
-        context.response.setHeader('content-length', `${stats.size}`);
-        return context.ok(createReadStream(path));
-    }
-    // return 416 Range Not Satisfiable
-    if (range.end < 0 || range.end < range.start || stats.size <= range.start) {
-        context.response.setHeader('content-range', `bytes */${stats.size}`);
-        return context.requestedRangeNotSatisfiable();
+        const stream = createReadStream(path);
+        context.head({ 'content-length': `${stats.size}` });
+        return context.ok(stream);
     }
     // clamps the range header value
     const start = Math.max(0, range.start);
     const end = Math.min(range.end, stats.size - 1);
-    context.response.setHeader('accept-ranges', 'bytes');
-    context.response.setHeader('content-range', `bytes ${start}-${end}/${stats.size}`);
-    context.response.setHeader('content-type', contentType);
-    context.response.setHeader('content-length', `${end - start + 1}`);
-    // return 206 Partial Content
-    return context.partialContent(createReadStream(path, { start, end }));
+    // return 416 Range Not Satisfiable
+    if (stats.size <= start) {
+        context.head({ 'content-range': `bytes */${stats.size}` });
+        return context.rangeNotSatisfiable();
+    }
+    context.headers.set('accept-ranges', 'bytes');
+    context.headers.set('content-range', `bytes ${start}-${end}/${stats.size}`);
+    context.headers.set('content-length', `${end - start + 1}`);
+    const body = createReadStream(path, { start, end });
+    return context.partialContent(body);
 };
 export default function File(options) {
     if (!options?.path)

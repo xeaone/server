@@ -1,18 +1,8 @@
-import type Context from '../context.ts';
-import type { Exclude } from '../types.ts';
-type SameSite = 'Strict' | 'Lax' | 'None';
+import type { Context } from '../types.ts';
 type Callback = (context: Context) => Promise<void> | void;
-type Data = Record<string, any>;
-declare module '../context.ts' {
-    export default interface Context {
-        session: {
-            readonly data: Data;
-            remove: () => void;
-            create: (data: Data) => void;
-        };
-    }
-}
-interface Options {
+type Exclude = [method: string, path: string, ...paths: string[]];
+type SessionData = Record<string, any>;
+interface SessionOptions {
     secret: string;
     name?: string;
     exclude?: Exclude[];
@@ -20,15 +10,15 @@ interface Options {
     domain?: string;
     secure?: boolean;
     httpOnly?: boolean;
-    sameSite?: SameSite;
+    sameSite?: 'Strict' | 'Lax' | 'None';
     validate?: Callback;
     forbidden?: Callback;
     unauthorized?: Callback;
 }
-export default function Session(options: Options): ((context: Context) => Promise<void>) & {
-    create: (context: Context, data: Data) => void;
-    remove: (context: Context) => void;
-    data: (context: Context) => Data;
-};
+export declare const sessionSymbol: unique symbol;
+export declare const sessionCreate: (context: Context, data: SessionData) => void;
+export declare const sessionRemove: (context: Context) => void;
+export declare const sessionData: (context: Context) => SessionData;
+export default function Session(options: SessionOptions): (context: Context) => Promise<Response | void>;
 export {};
 //# sourceMappingURL=session.d.ts.map

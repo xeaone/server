@@ -7,35 +7,11 @@ import Cache from './handler/cache.ts';
 import Cors from './handler/cors.ts';
 import File from './handler/file.ts';
 import Messages from './message.ts';
-import Codes from './tool/status.ts';
-import Server from './node/server.ts';
+import * as Status from './status.ts';
+import Server from './server.ts';
+import Handler from './handler.ts';
 import Context from './context.ts';
-export {
-    Forwarded,
-    Forwarded as forwarded,
-    Defenders,
-    Defenders as defenders,
-    Normalize,
-    Normalize as normalize,
-    Payload,
-    Payload as payload,
-    Session,
-    Session as session,
-    Cache,
-    Cache as cache,
-    File,
-    File as file,
-    Cors,
-    Cors as cors,
-    Context,
-    Context as context,
-    Server,
-    Server as server,
-    Codes,
-    Codes as codes,
-    Messages,
-    Messages as messages,
-};
+export { Forwarded, Forwarded as forwarded, Defenders, Defenders as defenders, Normalize, Normalize as normalize, Payload, Payload as payload, Session, Session as session, Cache, Cache as cache, File, File as file, Cors, Cors as cors, Server, Server as server, Handler, Handler as handler, Context, Context as context, Status, Status as status, Messages, Messages as messages, };
 declare const _default: {
     readonly Forwarded: typeof Forwarded;
     readonly forwarded: typeof Forwarded;
@@ -53,530 +29,160 @@ declare const _default: {
     readonly file: typeof File;
     readonly Cors: typeof Cors;
     readonly cors: typeof Cors;
-    readonly Context: typeof Context;
-    readonly context: typeof Context;
     readonly Server: typeof Server;
     readonly server: typeof Server;
-    readonly Codes: (
-        code:
-            | (
-                  | 'Accepted'
-                  | 'AlreadyReported'
-                  | 'BadGateway'
-                  | 'BadRequest'
-                  | 'Conflict'
-                  | 'Continue'
-                  | 'Created'
-                  | 'EarlyHints'
-                  | 'ExpectationFailed'
-                  | 'FailedDependency'
-                  | 'Forbidden'
-                  | 'Found'
-                  | 'GatewayTimeout'
-                  | 'Gone'
-                  | 'HttpVersionNotSupported'
-                  | 'ImUsed'
-                  | 'InsufficientStorage'
-                  | 'InternalServerError'
-                  | 'LengthRequired'
-                  | 'Locked'
-                  | 'LoopDetected'
-                  | 'MethodNotAllowed'
-                  | 'MisdirectedRequest'
-                  | 'MovedPermanently'
-                  | 'MultiStatus'
-                  | 'MultipleChoices'
-                  | 'NetworkAuthenticationRequired'
-                  | 'NoContent'
-                  | 'NonAuthoritativeInfo'
-                  | 'NotAcceptable'
-                  | 'NotExtended'
-                  | 'NotFound'
-                  | 'NotImplemented'
-                  | 'NotModified'
-                  | 'OK'
-                  | 'PartialContent'
-                  | 'PaymentRequired'
-                  | 'PermanentRedirect'
-                  | 'PreconditionFailed'
-                  | 'PreconditionRequired'
-                  | 'Processing'
-                  | 'ProxyAuthRequired'
-                  | 'RequestEntityTooLarge'
-                  | 'RequestHeaderFieldsTooLarge'
-                  | 'RequestTimeout'
-                  | 'RequestURITooLong'
-                  | 'RequestedRangeNotSatisfiable'
-                  | 'ResetContent'
-                  | 'SeeOther'
-                  | 'ServiceUnavailable'
-                  | 'SwitchingProtocols'
-                  | 'Teapot'
-                  | 'TemporaryRedirect'
-                  | 'TooEarly'
-                  | 'TooManyRequests'
-                  | 'Unauthorized'
-                  | 'UnavailableForLegalReasons'
-                  | 'UnprocessableEntity'
-                  | 'UnsupportedMediaType'
-                  | 'UpgradeRequired'
-                  | 'UseProxy'
-                  | 'VariantAlsoNegotiates'
-              )
-            | string,
-    ) =>
-        | 100
-        | 101
-        | 102
-        | 103
-        | 200
-        | 201
-        | 202
-        | 203
-        | 204
-        | 205
-        | 206
-        | 207
-        | 208
-        | 226
-        | 300
-        | 301
-        | 302
-        | 303
-        | 304
-        | 305
-        | 307
-        | 308
-        | 400
-        | 401
-        | 402
-        | 403
-        | 404
-        | 405
-        | 406
-        | 407
-        | 408
-        | 409
-        | 410
-        | 411
-        | 412
-        | 413
-        | 414
-        | 415
-        | 416
-        | 417
-        | 418
-        | 421
-        | 422
-        | 423
-        | 424
-        | 425
-        | 426
-        | 428
-        | 429
-        | 431
-        | 451
-        | 500
-        | 501
-        | 502
-        | 503
-        | 504
-        | 505
-        | 506
-        | 507
-        | 508
-        | 510
-        | 511;
-    readonly codes: (
-        code:
-            | (
-                  | 'Accepted'
-                  | 'AlreadyReported'
-                  | 'BadGateway'
-                  | 'BadRequest'
-                  | 'Conflict'
-                  | 'Continue'
-                  | 'Created'
-                  | 'EarlyHints'
-                  | 'ExpectationFailed'
-                  | 'FailedDependency'
-                  | 'Forbidden'
-                  | 'Found'
-                  | 'GatewayTimeout'
-                  | 'Gone'
-                  | 'HttpVersionNotSupported'
-                  | 'ImUsed'
-                  | 'InsufficientStorage'
-                  | 'InternalServerError'
-                  | 'LengthRequired'
-                  | 'Locked'
-                  | 'LoopDetected'
-                  | 'MethodNotAllowed'
-                  | 'MisdirectedRequest'
-                  | 'MovedPermanently'
-                  | 'MultiStatus'
-                  | 'MultipleChoices'
-                  | 'NetworkAuthenticationRequired'
-                  | 'NoContent'
-                  | 'NonAuthoritativeInfo'
-                  | 'NotAcceptable'
-                  | 'NotExtended'
-                  | 'NotFound'
-                  | 'NotImplemented'
-                  | 'NotModified'
-                  | 'OK'
-                  | 'PartialContent'
-                  | 'PaymentRequired'
-                  | 'PermanentRedirect'
-                  | 'PreconditionFailed'
-                  | 'PreconditionRequired'
-                  | 'Processing'
-                  | 'ProxyAuthRequired'
-                  | 'RequestEntityTooLarge'
-                  | 'RequestHeaderFieldsTooLarge'
-                  | 'RequestTimeout'
-                  | 'RequestURITooLong'
-                  | 'RequestedRangeNotSatisfiable'
-                  | 'ResetContent'
-                  | 'SeeOther'
-                  | 'ServiceUnavailable'
-                  | 'SwitchingProtocols'
-                  | 'Teapot'
-                  | 'TemporaryRedirect'
-                  | 'TooEarly'
-                  | 'TooManyRequests'
-                  | 'Unauthorized'
-                  | 'UnavailableForLegalReasons'
-                  | 'UnprocessableEntity'
-                  | 'UnsupportedMediaType'
-                  | 'UpgradeRequired'
-                  | 'UseProxy'
-                  | 'VariantAlsoNegotiates'
-              )
-            | string,
-    ) =>
-        | 100
-        | 101
-        | 102
-        | 103
-        | 200
-        | 201
-        | 202
-        | 203
-        | 204
-        | 205
-        | 206
-        | 207
-        | 208
-        | 226
-        | 300
-        | 301
-        | 302
-        | 303
-        | 304
-        | 305
-        | 307
-        | 308
-        | 400
-        | 401
-        | 402
-        | 403
-        | 404
-        | 405
-        | 406
-        | 407
-        | 408
-        | 409
-        | 410
-        | 411
-        | 412
-        | 413
-        | 414
-        | 415
-        | 416
-        | 417
-        | 418
-        | 421
-        | 422
-        | 423
-        | 424
-        | 425
-        | 426
-        | 428
-        | 429
-        | 431
-        | 451
-        | 500
-        | 501
-        | 502
-        | 503
-        | 504
-        | 505
-        | 506
-        | 507
-        | 508
-        | 510
-        | 511;
-    readonly Messages: (
-        code:
-            | (
-                  | 100
-                  | 101
-                  | 102
-                  | 103
-                  | 200
-                  | 201
-                  | 202
-                  | 203
-                  | 204
-                  | 205
-                  | 206
-                  | 207
-                  | 208
-                  | 226
-                  | 300
-                  | 301
-                  | 302
-                  | 303
-                  | 304
-                  | 305
-                  | 307
-                  | 308
-                  | 400
-                  | 401
-                  | 402
-                  | 403
-                  | 404
-                  | 405
-                  | 406
-                  | 407
-                  | 408
-                  | 409
-                  | 410
-                  | 411
-                  | 412
-                  | 413
-                  | 414
-                  | 415
-                  | 416
-                  | 417
-                  | 418
-                  | 421
-                  | 422
-                  | 423
-                  | 424
-                  | 425
-                  | 426
-                  | 428
-                  | 429
-                  | 431
-                  | 451
-                  | 500
-                  | 501
-                  | 502
-                  | 503
-                  | 504
-                  | 505
-                  | 506
-                  | 507
-                  | 508
-                  | 510
-                  | 511
-              )
-            | number,
-    ) =>
-        | 'Accepted'
-        | 'Already Reported'
-        | 'Bad Gateway'
-        | 'Bad Request'
-        | 'Conflict'
-        | 'Content Too Large'
-        | 'Continue'
-        | 'Created'
-        | 'Early Hints'
-        | 'Expectation Failed'
-        | 'Failed Dependency'
-        | 'Forbidden'
-        | 'Found'
-        | 'Gateway Timeout'
-        | 'Gone'
-        | 'HTTP Version Not Supported'
-        | "I'm a Teapot"
-        | 'IM Used'
-        | 'Insufficient Storage'
-        | 'Internal Server Error'
-        | 'Length Required'
-        | 'Locked'
-        | 'Loop Detected'
-        | 'Method Not Allowed'
-        | 'Misdirected Request'
-        | 'Moved Permanently'
-        | 'Multi-Status'
-        | 'Multiple Choices'
-        | 'Network Authentication Required'
-        | 'No Content'
-        | 'Non-Authoritative Information'
-        | 'Not Acceptable'
-        | 'Not Extended'
-        | 'Not Found'
-        | 'Not Implemented'
-        | 'Not Modified'
-        | 'OK'
-        | 'Partial Content'
-        | 'Payment Required'
-        | 'Permanent Redirect'
-        | 'Precondition Failed'
-        | 'Precondition Required'
-        | 'Processing'
-        | 'Proxy Authentication Required'
-        | 'Range Not Satisfiable'
-        | 'Request Header Fields Too Large'
-        | 'Request Timeout'
-        | 'Reset Content'
-        | 'See Other'
-        | 'Service Unavailable'
-        | 'Switching Protocols'
-        | 'Temporary Redirect'
-        | 'Too Early'
-        | 'Too Many Requests'
-        | 'URI Too Long'
-        | 'Unauthorized'
-        | 'Unavailable For Legal Reasons'
-        | 'Unprocessable Entity'
-        | 'Unsupported Media Type'
-        | 'Upgrade Required'
-        | 'Use Proxy'
-        | 'Variant Also Negotiates';
-    readonly messages: (
-        code:
-            | (
-                  | 100
-                  | 101
-                  | 102
-                  | 103
-                  | 200
-                  | 201
-                  | 202
-                  | 203
-                  | 204
-                  | 205
-                  | 206
-                  | 207
-                  | 208
-                  | 226
-                  | 300
-                  | 301
-                  | 302
-                  | 303
-                  | 304
-                  | 305
-                  | 307
-                  | 308
-                  | 400
-                  | 401
-                  | 402
-                  | 403
-                  | 404
-                  | 405
-                  | 406
-                  | 407
-                  | 408
-                  | 409
-                  | 410
-                  | 411
-                  | 412
-                  | 413
-                  | 414
-                  | 415
-                  | 416
-                  | 417
-                  | 418
-                  | 421
-                  | 422
-                  | 423
-                  | 424
-                  | 425
-                  | 426
-                  | 428
-                  | 429
-                  | 431
-                  | 451
-                  | 500
-                  | 501
-                  | 502
-                  | 503
-                  | 504
-                  | 505
-                  | 506
-                  | 507
-                  | 508
-                  | 510
-                  | 511
-              )
-            | number,
-    ) =>
-        | 'Accepted'
-        | 'Already Reported'
-        | 'Bad Gateway'
-        | 'Bad Request'
-        | 'Conflict'
-        | 'Content Too Large'
-        | 'Continue'
-        | 'Created'
-        | 'Early Hints'
-        | 'Expectation Failed'
-        | 'Failed Dependency'
-        | 'Forbidden'
-        | 'Found'
-        | 'Gateway Timeout'
-        | 'Gone'
-        | 'HTTP Version Not Supported'
-        | "I'm a Teapot"
-        | 'IM Used'
-        | 'Insufficient Storage'
-        | 'Internal Server Error'
-        | 'Length Required'
-        | 'Locked'
-        | 'Loop Detected'
-        | 'Method Not Allowed'
-        | 'Misdirected Request'
-        | 'Moved Permanently'
-        | 'Multi-Status'
-        | 'Multiple Choices'
-        | 'Network Authentication Required'
-        | 'No Content'
-        | 'Non-Authoritative Information'
-        | 'Not Acceptable'
-        | 'Not Extended'
-        | 'Not Found'
-        | 'Not Implemented'
-        | 'Not Modified'
-        | 'OK'
-        | 'Partial Content'
-        | 'Payment Required'
-        | 'Permanent Redirect'
-        | 'Precondition Failed'
-        | 'Precondition Required'
-        | 'Processing'
-        | 'Proxy Authentication Required'
-        | 'Range Not Satisfiable'
-        | 'Request Header Fields Too Large'
-        | 'Request Timeout'
-        | 'Reset Content'
-        | 'See Other'
-        | 'Service Unavailable'
-        | 'Switching Protocols'
-        | 'Temporary Redirect'
-        | 'Too Early'
-        | 'Too Many Requests'
-        | 'URI Too Long'
-        | 'Unauthorized'
-        | 'Unavailable For Legal Reasons'
-        | 'Unprocessable Entity'
-        | 'Unsupported Media Type'
-        | 'Upgrade Required'
-        | 'Use Proxy'
-        | 'Variant Also Negotiates';
+    readonly Handler: typeof Handler;
+    readonly handler: typeof Handler;
+    readonly Context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, body?: BodyInit | null, url?: URL, headers?: Headers) => Readonly<{
+        url: URL;
+        state: import("./types.ts").State;
+        method: string;
+        request: Request;
+        headers: Headers;
+        status(data?: number): number | /*elided*/ any;
+        head(data?: import("./types.ts").Head): Headers | /*elided*/ any;
+        body(data?: import("./types.ts").Body): /*elided*/ any | BodyInit | null;
+        end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        response(): Response;
+        proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        earlyHints(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        ok(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        created(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        accepted(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        nonAuthoritativeInfo(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        noContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        resetContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        partialContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        multiStatus(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        alreadyReported(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        imUsed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        multipleChoices(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        movedPermanently(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        found(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        seeOther(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notModified(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        useProxy(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        temporaryRedirect(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        permanentRedirect(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        badRequest(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unauthorized(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        paymentRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        forbidden(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notFound(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        methodNotAllowed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notAcceptable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        proxyAuthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestTimeout(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        conflict(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        gone(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        lengthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        preconditionFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestEntityTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestURITooLong(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unsupportedMediaType(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        rangeNotSatisfiable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        expectationFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        teapot(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        misdirectedRequest(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unprocessableEntity(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        locked(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        failedDependency(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        tooEarly(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        upgradeRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        preconditionRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        tooManyRequests(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestHeaderFieldsTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unavailableForLegalReasons(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        internalServerError(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notImplemented(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        badGateway(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        serviceUnavailable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        gatewayTimeout(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        httpVersionNotSupported(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        variantAlsoNegotiates(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        insufficientStorage(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        loopDetected(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notExtended(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        networkAuthenticationRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+    }>;
+    readonly context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, body?: BodyInit | null, url?: URL, headers?: Headers) => Readonly<{
+        url: URL;
+        state: import("./types.ts").State;
+        method: string;
+        request: Request;
+        headers: Headers;
+        status(data?: number): number | any;
+        head(data?: import("./types.ts").Head): Headers | any;
+        body(data?: import("./types.ts").Body): any | BodyInit | null;
+        end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        response(): Response;
+        proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        earlyHints(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        ok(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        created(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        accepted(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        nonAuthoritativeInfo(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        noContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        resetContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        partialContent(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        multiStatus(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        alreadyReported(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        imUsed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        multipleChoices(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        movedPermanently(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        found(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        seeOther(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notModified(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        useProxy(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        temporaryRedirect(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        permanentRedirect(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        badRequest(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unauthorized(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        paymentRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        forbidden(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notFound(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        methodNotAllowed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notAcceptable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        proxyAuthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestTimeout(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        conflict(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        gone(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        lengthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        preconditionFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestEntityTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestURITooLong(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unsupportedMediaType(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        rangeNotSatisfiable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        expectationFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        teapot(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        misdirectedRequest(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unprocessableEntity(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        locked(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        failedDependency(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        tooEarly(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        upgradeRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        preconditionRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        tooManyRequests(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        requestHeaderFieldsTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        unavailableForLegalReasons(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        internalServerError(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notImplemented(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        badGateway(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        serviceUnavailable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        gatewayTimeout(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        httpVersionNotSupported(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        variantAlsoNegotiates(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        insufficientStorage(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        loopDetected(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        notExtended(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        networkAuthenticationRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+    }>;
+    readonly Status: typeof Status;
+    readonly status: typeof Status;
 };
 export default _default;
 //# sourceMappingURL=index.d.ts.map

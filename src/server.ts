@@ -61,7 +61,6 @@ export default function Server({
         const context = Context(request);
         for (const handle of handles) {
             const result = await handle(context);
-            // if (result === END) return result;
             if (result instanceof Response) return result;
         }
     };
@@ -91,20 +90,27 @@ export default function Server({
 
                     if (webResponse.body) {
                         const nodeStream = Readable.fromWeb(webResponse.body as WebReadableStream);
-                        await pipeline(nodeStream, response);
+                        try {
+                            await pipeline(nodeStream, response);
+                        } catch (error) {
+                            const code = (error as any)?.code ?? '';
+                            if (code !== 'ERR_STREAM_PREMATURE_CLOSE' && code !== 'ECONNRESET') {
+                                throw error;
+                            }
+                        }
                     } else {
                         response.end();
                     }
                 }
             }
 
-            if (!response.headersSent && !response.writableEnded) {
-                response.statusCode = 404;
-                response.setHeader('content-type', 'application/json');
-                response.end(`{ "message": "Not Found" }`);
-            } else if (!response.writableEnded) {
-                response.end();
-            }
+            // if (!response.headersSent && !response.writableEnded) {
+            //     response.statusCode = 404;
+            //     response.setHeader('content-type', 'application/json');
+            //     response.end(`{ "message": "Not Found" }`);
+            // } else if (!response.writableEnded) {
+            //     response.end();
+            // }
         } catch (e) {
             const error = e instanceof Error ? e : new Error(String(e));
             const code = 'code' in error && typeof error.code === 'number' ? error.code : 500;

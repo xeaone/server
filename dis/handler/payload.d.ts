@@ -1,19 +1,14 @@
-import type Context from '../context.ts';
-import type { Method } from '../types.ts';
-type Options = {
-    methods?: Method;
+import type { Context } from '../types.ts';
+type PayloadOptions = {
+    methods?: string[];
     parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
 };
-type Payload = any;
-declare module '../context.ts' {
-    export default interface Context {
-        payload: Payload;
-    }
-}
+export declare const payloadSymbol: unique symbol;
+export declare const payloadData: <R = any>(context: Context) => Promise<R>;
 /**
  * Creates middleware that parses request bodies and exposes the result as `context.payload`.
  * By default, it selects the parser from the request's Content-Type header.
  */
-export default function Payload(options?: Options): (context: Context) => Promise<void>;
+export default function Payload(options?: PayloadOptions): (context: Context) => void;
 export {};
 //# sourceMappingURL=payload.d.ts.map

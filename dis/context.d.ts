@@ -1,118 +1,92 @@
-import type { Body, Head, Method, Code, NodeServer, NodeRequest, NodeResponse } from './types.ts';
-import type { CookieOptions } from './tool/cookies.ts';
-export default class Context {
-    #private;
+import type { Body, Head, State } from './types.ts';
+export default _default;
+declare function _default(request: Request, status?: number, method?: string, state?: State, body?: BodyInit | null, url?: URL, headers?: Headers): Readonly<{
+    url: URL;
+    state: State;
+    method: string;
+    request: Request;
+    headers: Headers;
+    status(data?: number): number | /*elided*/ any;
+    head(data?: Head): Headers | /*elided*/ any;
+    body(data?: Body): /*elided*/ any | BodyInit | null;
+    end(endStatus?: number, endBody?: Body, endHeaders?: Head): Response;
+    response(): Response;
     /**
-     * defines a middleware reference
-     */
-    define(name: string, value: unknown): void;
+     * 100s
+     * */
+    proceed(endBody?: Body, endHeaders?: Head): Response;
+    switchingProtocols(endBody?: Body, endHeaders?: Head): Response;
+    processing(endBody?: Body, endHeaders?: Head): Response;
+    earlyHints(endBody?: Body, endHeaders?: Head): Response;
     /**
-     * the request url
-     */
-    get url(): URL;
+     * 200s
+     * */
+    ok(endBody?: Body, endHeaders?: Head): Response;
+    created(endBody?: Body, endHeaders?: Head): Response;
+    accepted(endBody?: Body, endHeaders?: Head): Response;
+    nonAuthoritativeInfo(endBody?: Body, endHeaders?: Head): Response;
+    noContent(endBody?: Body, endHeaders?: Head): Response;
+    resetContent(endBody?: Body, endHeaders?: Head): Response;
+    partialContent(endBody?: Body, endHeaders?: Head): Response;
+    multiStatus(endBody?: Body, endHeaders?: Head): Response;
+    alreadyReported(endBody?: Body, endHeaders?: Head): Response;
+    imUsed(endBody?: Body, endHeaders?: Head): Response;
     /**
-     * the request method
-     */
-    get method(): Method;
+     * 300s
+     * */
+    multipleChoices(endBody?: Body, endHeaders?: Head): Response;
+    movedPermanently(endBody?: Body, endHeaders?: Head): Response;
+    found(endBody?: Body, endHeaders?: Head): Response;
+    seeOther(endBody?: Body, endHeaders?: Head): Response;
+    notModified(endBody?: Body, endHeaders?: Head): Response;
+    useProxy(endBody?: Body, endHeaders?: Head): Response;
+    temporaryRedirect(endBody?: Body, endHeaders?: Head): Response;
+    permanentRedirect(endBody?: Body, endHeaders?: Head): Response;
     /**
-     * reference to the Node Http2Server
-     */
-    get instance(): NodeServer;
+     * 400s
+     * */
+    badRequest(endBody?: Body, endHeaders?: Head): Response;
+    unauthorized(endBody?: Body, endHeaders?: Head): Response;
+    paymentRequired(endBody?: Body, endHeaders?: Head): Response;
+    forbidden(endBody?: Body, endHeaders?: Head): Response;
+    notFound(endBody?: Body, endHeaders?: Head): Response;
+    methodNotAllowed(endBody?: Body, endHeaders?: Head): Response;
+    notAcceptable(endBody?: Body, endHeaders?: Head): Response;
+    proxyAuthRequired(endBody?: Body, endHeaders?: Head): Response;
+    requestTimeout(endBody?: Body, endHeaders?: Head): Response;
+    conflict(endBody?: Body, endHeaders?: Head): Response;
+    gone(endBody?: Body, endHeaders?: Head): Response;
+    lengthRequired(endBody?: Body, endHeaders?: Head): Response;
+    preconditionFailed(endBody?: Body, endHeaders?: Head): Response;
+    requestEntityTooLarge(endBody?: Body, endHeaders?: Head): Response;
+    requestURITooLong(endBody?: Body, endHeaders?: Head): Response;
+    unsupportedMediaType(endBody?: Body, endHeaders?: Head): Response;
+    rangeNotSatisfiable(endBody?: Body, endHeaders?: Head): Response;
+    expectationFailed(endBody?: Body, endHeaders?: Head): Response;
+    teapot(endBody?: Body, endHeaders?: Head): Response;
+    misdirectedRequest(endBody?: Body, endHeaders?: Head): Response;
+    unprocessableEntity(endBody?: Body, endHeaders?: Head): Response;
+    locked(endBody?: Body, endHeaders?: Head): Response;
+    failedDependency(endBody?: Body, endHeaders?: Head): Response;
+    tooEarly(endBody?: Body, endHeaders?: Head): Response;
+    upgradeRequired(endBody?: Body, endHeaders?: Head): Response;
+    preconditionRequired(endBody?: Body, endHeaders?: Head): Response;
+    tooManyRequests(endBody?: Body, endHeaders?: Head): Response;
+    requestHeaderFieldsTooLarge(endBody?: Body, endHeaders?: Head): Response;
+    unavailableForLegalReasons(endBody?: Body, endHeaders?: Head): Response;
     /**
-     * reference to the Node Http2ServerRequest
-     */
-    get request(): NodeRequest;
-    /**
-     * reference to the Node Http2ServerResponse
-     */
-    get response(): NodeResponse;
-    constructor(request: NodeRequest, response: NodeResponse, instance: NodeServer);
-    /**
-     * creates a response redirect
-     */
-    redirect(url: string): this;
-    setCookie(name: string, value: string, options?: CookieOptions): this;
-    getCookie(name: string): string;
-    /**
-     * sets the response status code
-     */
-    code(code: Code): this;
-    /**
-     * sets the response headers
-     */
-    head(head: Head): this;
-    end(code?: Code, body?: Body, head?: Head): Promise<void>;
-    /**
-     * @description A template tag for returning an html Response.
-     * @param strings
-     * @param variables
-     */
-    /** 100 */
-    continue(body?: Body, head?: Head): Promise<void>;
-    switchingProtocols(body?: Body, head?: Head): Promise<void>;
-    processing(body?: Body, head?: Head): Promise<void>;
-    earlyHints(body?: Body, head?: Head): Promise<void>;
-    /** 200 */
-    ok(body?: Body, head?: Head): Promise<void>;
-    created(body?: Body, head?: Head): Promise<void>;
-    accepted(body?: Body, head?: Head): Promise<void>;
-    nonAuthoritativeInfo(body?: Body, head?: Head): Promise<void>;
-    noContent(body?: Body, head?: Head): Promise<void>;
-    resetContent(body?: Body, head?: Head): Promise<void>;
-    partialContent(body?: Body, head?: Head): Promise<void>;
-    multiStatus(body?: Body, head?: Head): Promise<void>;
-    alreadyReported(body?: Body, head?: Head): Promise<void>;
-    imUsed(body?: Body, head?: Head): Promise<void>;
-    /** 300 */
-    multipleChoices(body?: Body, head?: Head): Promise<void>;
-    movedPermanently(body?: Body, head?: Head): Promise<void>;
-    found(body?: Body, head?: Head): Promise<void>;
-    seeOther(body?: Body, head?: Head): Promise<void>;
-    notModified(body?: Body, head?: Head): Promise<void>;
-    useProxy(body?: Body, head?: Head): Promise<void>;
-    temporaryRedirect(body?: Body, head?: Head): Promise<void>;
-    permanentRedirect(body?: Body, head?: Head): Promise<void>;
-    /** 400 */
-    badRequest(body?: Body, head?: Head): Promise<void>;
-    unauthorized(body?: Body, head?: Head): Promise<void>;
-    paymentRequired(body?: Body, head?: Head): Promise<void>;
-    forbidden(body?: Body, head?: Head): Promise<void>;
-    notFound(body?: Body, head?: Head): Promise<void>;
-    methodNotAllowed(body?: Body, head?: Head): Promise<void>;
-    notAcceptable(body?: Body, head?: Head): Promise<void>;
-    proxyAuthRequired(body?: Body, head?: Head): Promise<void>;
-    requestTimeout(body?: Body, head?: Head): Promise<void>;
-    conflict(body?: Body, head?: Head): Promise<void>;
-    gone(body?: Body, head?: Head): Promise<void>;
-    lengthRequired(body?: Body, head?: Head): Promise<void>;
-    preconditionFailed(body?: Body, head?: Head): Promise<void>;
-    requestEntityTooLarge(body?: Body, head?: Head): Promise<void>;
-    requestURITooLong(body?: Body, head?: Head): Promise<void>;
-    unsupportedMediaType(body?: Body, head?: Head): Promise<void>;
-    requestedRangeNotSatisfiable(body?: Body, head?: Head): Promise<void>;
-    expectationFailed(body?: Body, head?: Head): Promise<void>;
-    teapot(body?: Body, head?: Head): Promise<void>;
-    misdirectedRequest(body?: Body, head?: Head): Promise<void>;
-    unprocessableEntity(body?: Body, head?: Head): Promise<void>;
-    locked(body?: Body, head?: Head): Promise<void>;
-    failedDependency(body?: Body, head?: Head): Promise<void>;
-    tooEarly(body?: Body, head?: Head): Promise<void>;
-    upgradeRequired(body?: Body, head?: Head): Promise<void>;
-    preconditionRequired(body?: Body, head?: Head): Promise<void>;
-    tooManyRequests(body?: Body, head?: Head): Promise<void>;
-    requestHeaderFieldsTooLarge(body?: Body, head?: Head): Promise<void>;
-    unavailableForLegalReasons(body?: Body, head?: Head): Promise<void>;
-    /** 500 */
-    internalServerError(body?: Body, head?: Head): Promise<void>;
-    notImplemented(body?: Body, head?: Head): Promise<void>;
-    badGateway(body?: Body, head?: Head): Promise<void>;
-    serviceUnavailable(body?: Body, head?: Head): Promise<void>;
-    gatewayTimeout(body?: Body, head?: Head): Promise<void>;
-    httpVersionNotSupported(body?: Body, head?: Head): Promise<void>;
-    variantAlsoNegotiates(body?: Body, head?: Head): Promise<void>;
-    insufficientStorage(body?: Body, head?: Head): Promise<void>;
-    loopDetected(body?: Body, head?: Head): Promise<void>;
-    notExtended(body?: Body, head?: Head): Promise<void>;
-    networkAuthenticationRequired(body?: Body, head?: Head): Promise<void>;
-}
+     * 500s
+     * */
+    internalServerError(endBody?: Body, endHeaders?: Head): Response;
+    notImplemented(endBody?: Body, endHeaders?: Head): Response;
+    badGateway(endBody?: Body, endHeaders?: Head): Response;
+    serviceUnavailable(endBody?: Body, endHeaders?: Head): Response;
+    gatewayTimeout(endBody?: Body, endHeaders?: Head): Response;
+    httpVersionNotSupported(endBody?: Body, endHeaders?: Head): Response;
+    variantAlsoNegotiates(endBody?: Body, endHeaders?: Head): Response;
+    insufficientStorage(endBody?: Body, endHeaders?: Head): Response;
+    loopDetected(endBody?: Body, endHeaders?: Head): Response;
+    notExtended(endBody?: Body, endHeaders?: Head): Response;
+    networkAuthenticationRequired(endBody?: Body, endHeaders?: Head): Response;
+}>;
 //# sourceMappingURL=context.d.ts.map

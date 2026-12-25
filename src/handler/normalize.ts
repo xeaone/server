@@ -63,9 +63,8 @@ export default function Normalize(options?: NormalizeOptions) {
         }
 
         if (redirect) {
-            context.status = MovedPermanently;
             context.headers.set('Location', url.href);
-            return context.response;
+            return context.movedPermanently();
         }
     };
 }

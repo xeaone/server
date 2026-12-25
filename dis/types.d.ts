@@ -1,23 +1,19 @@
 import type { Http2SecureServer, Http2Server, Http2ServerRequest, Http2ServerResponse } from 'node:http2';
-import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
+import type { Server as HttpServer, IncomingMessage as HttpRequest, ServerResponse as HttpResponse } from 'node:http';
 import type { SecureServerOptions, ServerOptions } from 'node:http2';
 import type { Server as HttpsServer } from 'node:https';
-import type Context from './context.ts';
 import { methods } from './variables.ts';
-export type Exclude = [method: Methods, path: string, ...paths: string[]];
-export type Methods = (typeof methods)[number];
-export type Handle = (context: Context, ...args: any[]) => void | Promise<void>;
-export interface Handler {
-    handle: Handle;
-    method: Methods;
-    pattern: URLPattern;
-}
-export type Code = number;
-export type Head = Record<string, string>;
-export type Body = null | Blob | number | string | boolean | undefined | Array<any> | ArrayBuffer | ReadableStream | Record<string, any> | ArrayBufferView<ArrayBuffer>;
-export type Method = 'GET' | 'QUERY' | 'HEAD' | 'OPTIONS' | 'TRACE' | 'PUT' | 'DELETE' | 'POST' | 'PATCH' | 'CONNECT';
-export type NodeRequest = Http2ServerRequest & IncomingMessage;
-export type NodeResponse = Http2ServerResponse & ServerResponse;
-export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
+import context from './context.ts';
+export type NodeRequest = Http2ServerRequest | HttpRequest;
+export type NodeResponse = Http2ServerResponse | HttpResponse;
 export type NodeServerOptions = SecureServerOptions & ServerOptions;
+export type NodeServer = Http2SecureServer | Http2Server | HttpServer | HttpsServer;
+export type State = Map<symbol, any>;
+export type Head = HeadersInit | null | undefined;
+export type Body = BodyInit | null | number | string | boolean | undefined | Array<any> | ReadableStream | Record<any, any>;
+export type Context = ReturnType<typeof context>;
+export type Methods = (typeof methods)[number];
+export type Listener = (request: Request) => Promise<Response | void> | Response | void;
+export type Handle = (context: Context) => Promise<Response | void> | Response | symbol | void;
+export type Method = 'GET' | 'QUERY' | 'HEAD' | 'OPTIONS' | 'TRACE' | 'PUT' | 'DELETE' | 'POST' | 'PATCH' | 'CONNECT';
 //# sourceMappingURL=types.d.ts.map

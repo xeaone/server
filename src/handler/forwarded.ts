@@ -12,7 +12,7 @@ type Forwarded = {
 };
 
 export default function Forwarded() {
-    return (context: Context): Forwarded => {
+    return (context: Context) => {
         const forwarded: Forwarded = {
             by: [],
             for: [],
