@@ -145,21 +145,8 @@ export default function Session(options: SessionOptions) {
     options.httpOnly = options.httpOnly ?? true;
     options.sameSite = options.sameSite ?? 'Strict';
 
-    const forbidden =
-        options.forbidden ??
-        ((context: Context) => {
-            context.status = Forbidden;
-            context.body = null;
-            return context.response;
-        });
-
-    const unauthorized =
-        options.unauthorized ??
-        ((context: Context) => {
-            context.status = Unauthorized;
-            context.body = null;
-            return context.response;
-        });
+    const forbidden = options.forbidden ?? ((context: Context) => context.forbidden(null));
+    const unauthorized = options.unauthorized ?? ((context: Context) => context.unauthorized(null));
 
     // if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
     // if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
@@ -169,6 +156,7 @@ export default function Session(options: SessionOptions) {
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
 
     return async (context: Context): Promise<Response | void> => {
+        // return async (context: Context): Promise<Response | symbol | void> => {
         context.state.set(sessionSymbol, { options, data: null });
 
         // if path and method excluded then skip auth check

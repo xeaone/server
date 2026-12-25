@@ -1,6 +1,5 @@
-import type { Handle } from './types.ts';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
-import type { NodeServerOptions, NodeRequest, NodeResponse } from './types.ts';
+import type { Handle, NodeServerOptions, NodeRequest, NodeResponse } from './types.ts';
 
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -14,10 +13,11 @@ import { pipeline } from 'node:stream/promises';
 import { toWebRequest } from './node/tool.ts';
 import { entryFolder } from './node/tool.ts';
 
-const entry = entryFolder();
-
 import Handler from './handler.ts';
 import Context from './context.ts';
+// import { END } from './variables.ts';
+
+const entry = entryFolder();
 
 interface Options {
     key?: string;
@@ -61,9 +61,8 @@ export default function Server({
         const context = Context(request);
         for (const handle of handles) {
             const result = await handle(context);
-            if (result instanceof Response) {
-                return result;
-            }
+            // if (result === END) return result;
+            if (result instanceof Response) return result;
         }
     };
 
@@ -93,12 +92,15 @@ export default function Server({
                     if (webResponse.body) {
                         const nodeStream = Readable.fromWeb(webResponse.body as WebReadableStream);
                         await pipeline(nodeStream, response);
+                    } else {
+                        response.end();
                     }
                 }
             }
 
             if (!response.headersSent && !response.writableEnded) {
-                response.writeHead(404, { 'content-type': 'application/json' });
+                response.statusCode = 404;
+                response.setHeader('content-type', 'application/json');
                 response.end(`{ "message": "Not Found" }`);
             } else if (!response.writableEnded) {
                 response.end();
@@ -112,7 +114,8 @@ export default function Server({
             console.error(error);
 
             if (!response.headersSent) {
-                response.writeHead(code, { 'content-type': 'application/json' });
+                response.statusCode = code;
+                response.setHeader('content-type', 'application/json');
             }
 
             if (!response.writableEnded) {

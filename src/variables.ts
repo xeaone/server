@@ -1,3 +1,5 @@
+// export const END = Symbol('END');
+
 export const methods = [
     // upper
     'GET',

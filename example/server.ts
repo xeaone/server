@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
 import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
+import { payloadData } from '../src/handler/payload.ts';
+import { sessionCreate, sessionRemove } from '../src/handler/session.ts';
 
 const users: Map<string, { id: string }> = new Map();
 
@@ -18,8 +20,8 @@ const session = Session({
 
 const server = Server({
     port: 8080,
-    key: '../key.pem',
-    cert: '../cert.pem',
+    // key: '../key.pem',
+    // cert: '../cert.pem',
     // version: 2
 });
 
@@ -32,36 +34,34 @@ server.use(normalize);
 server.use(payload);
 server.use(session);
 
-server.post('/sign-up', (context) => {
-    const { username, password } = context.payload;
+server.add('POST', '/sign-up', async (context) => {
+    const { username, password } = await payloadData(context);
     if (!username) return context.badRequest('username required');
     if (!password) return context.badRequest('password required');
     const id = crypto.randomUUID();
     users.set(`${username}${password}`, { id });
-    context.ok('signed up');
+    return context.ok('signed up');
 });
 
-server.post('/sign-out', (context) => {
-    context.session.remove();
-    // session.remove(context);
-    context.ok('signed out');
+server.add('POST', '/sign-out', (context) => {
+    sessionRemove(context);
+    return context.ok('signed out');
 });
 
-server.post('/sign-in', (context) => {
-    const { username, password } = context.payload;
+server.add('POST', '/sign-in', async (context) => {
+    const { username, password } = await payloadData(context);
     const user = users.get(`${username}${password}`);
     if (!user) return context.forbidden('credentials not valid');
     const data = { id: user.id };
-    context.session.create(data);
-    // session.create(context, data);
-    context.ok('signed in');
+    sessionCreate(context, data);
+    return context.ok('signed in');
 });
 
-server.get('/error', () => {
+server.add('GET', '/error', () => {
     throw new Error('error');
 });
 
-server.get('/*', file);
+server.add('GET', '/*', file);
 
 await server.start();
 

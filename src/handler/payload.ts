@@ -14,7 +14,7 @@ interface PayloadState {
 
 export const payloadSymbol = Symbol('payload');
 
-export const payloadData = async (context: Context) => {
+export const payloadData = async <R = any>(context: Context): Promise<R> => {
     const state = context.state.get(payloadSymbol) as undefined | PayloadState;
     if (!state) throw new Error('Payload - not initialized');
 
@@ -53,7 +53,7 @@ export const payloadData = async (context: Context) => {
         }
     }
 
-    return state.data;
+    return state.data as R;
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { Context, Handle } from './types.ts';
+// import { END } from './variables.ts';
 
 /**
  *
@@ -21,9 +22,8 @@ export default function Handler(
         ) {
             for (const handle of handles) {
                 const result = await handle(context);
-                if (result instanceof Response) {
-                    return result;
-                }
+                // if (result === END) return END;
+                if (result instanceof Response) return result;
             }
         }
     };
