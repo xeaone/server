@@ -1,3 +1,5 @@
+import { Context } from '../types.ts';
+
 export interface CookieOptions {
     path?: string;
     expires?: Date;
@@ -33,6 +35,10 @@ export const defaultCookieOptions: CookieOptions = {
     sameSite: 'strict',
     priority: 'high',
 };
+
+export const getRequestCookie = (context: Context) => {};
+export const getResponseCookie = (context: Context) => {};
+export const setResponseCookie = (context: Context) => {};
 
 export const getCookies = (cookies: string): Cookies => {
     const parts = cookies.split(/\s*;\s*/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { type Cookies, getCookies, setCookies } from '../src/tool/cookies.ts';
+import { type Cookies, getCookies, setCookies } from '../src/handler/cookies.ts';
 
 // const date = 'Thu, 31 Dec 2026 23:59:59 GMT';
 // const expires = new Date(date);

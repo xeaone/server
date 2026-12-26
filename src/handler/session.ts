@@ -23,6 +23,7 @@ interface SessionOptions {
     domain?: string;
     secure?: boolean;
     httpOnly?: boolean;
+    partitioned?: boolean;
     sameSite?: 'Strict' | 'Lax' | 'None';
 
     validate?: Callback;
@@ -83,7 +84,7 @@ export const sessionCreate = (context: Context, data: SessionData) => {
     const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
 
-    const { secret, name, secure, httpOnly, sameSite, domain, expiration } = state.options;
+    const { secret, name, secure, httpOnly, sameSite, partitioned, domain, expiration } = state.options;
 
     if (!secret) throw new Error('Session - secret required');
     if (!expiration) throw new Error('Session - expiration required');
@@ -100,6 +101,7 @@ export const sessionCreate = (context: Context, data: SessionData) => {
     if (secure) cookie += ';Secure';
     if (httpOnly) cookie += ';HttpOnly';
     if (domain) cookie += `;Domain=${domain}`;
+    if (partitioned) cookie += ';Partitioned';
     if (sameSite) cookie += `;SameSite=${sameSite}`;
 
     cookie += `;Max-Age=${expiration / 1000}`;
@@ -113,12 +115,13 @@ export const sessionRemove = (context: Context) => {
     const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
 
-    const { name, secure, httpOnly, sameSite } = state.options;
+    const { name, secure, httpOnly, partitioned, sameSite } = state.options;
 
     let cookie = '';
 
     if (secure) cookie += ';Secure';
     if (httpOnly) cookie += ';HttpOnly';
+    if (partitioned) cookie += ';Partitioned';
     if (sameSite) cookie += `;SameSite=${sameSite}`;
 
     cookie = `${name}=${cookie};Max-Age=0`;
@@ -144,6 +147,7 @@ export default function Session(options: SessionOptions) {
     options.secure = options.secure ?? true;
     options.httpOnly = options.httpOnly ?? true;
     options.sameSite = options.sameSite ?? 'Strict';
+    options.partitioned = options.partitioned ?? false;
 
     const forbidden = options.forbidden ?? ((context: Context) => context.forbidden(null));
     const unauthorized = options.unauthorized ?? ((context: Context) => context.unauthorized(null));

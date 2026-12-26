@@ -65,4 +65,4 @@ server.add('GET', '/*', file);
 
 await server.start();
 
-console.log(`listening: https://127.0.0.1:${8080}`);
+console.log(`listening: http://127.0.0.1:${8080}`);
