@@ -10,6 +10,7 @@ interface SessionOptions {
     domain?: string;
     secure?: boolean;
     httpOnly?: boolean;
+    partitioned?: boolean;
     sameSite?: 'Strict' | 'Lax' | 'None';
     validate?: Callback;
     forbidden?: Callback;

@@ -43,30 +43,4 @@ export const toWebRequest = (request) => {
     }
     return new Request(url, init);
 };
-export const toNodeResponse = (webResponse, nodeResponse) => {
-    // 1. Copy status code and message
-    nodeResponse.statusCode = webResponse.status;
-    if (webResponse.statusText) {
-        nodeResponse.statusMessage = webResponse.statusText;
-    }
-    // 2. Copy headers (handling multiple Set-Cookie headers properly)
-    webResponse.headers.forEach((value, key) => {
-        if (key.toLowerCase() !== 'set-cookie') {
-            nodeResponse.setHeader(key, value);
-        }
-    });
-    const cookies = webResponse.headers.getSetCookie();
-    if (cookies.length > 0) {
-        nodeResponse.setHeader('Set-Cookie', cookies);
-    }
-    // // 3. Stream the body or end the response if empty
-    // if (webResponse.body) {
-    //     // Cast bridges the subtle type mismatch between global DOM ReadableStream and node:stream/web
-    //     const nodeStream = Readable.fromWeb(webResponse.body as unknown as NodeWebReadableStream);
-    //     await pipeline(nodeStream, nodeResponse);
-    // } else {
-    //     nodeResponse.end();
-    // }
-    return nodeResponse;
-};
 //# sourceMappingURL=tool.js.map
