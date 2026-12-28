@@ -226,7 +226,7 @@ export default (
         preconditionFailed(endBody?: Body, endHeaders?: Head) {
             return this.end(412, endBody, endHeaders);
         },
-        requestEntityTooLarge(endBody?: Body, endHeaders?: Head) {
+        contentTooLarge(endBody?: Body, endHeaders?: Head) {
             return this.end(413, endBody, endHeaders);
         },
         requestURITooLong(endBody?: Body, endHeaders?: Head) {
