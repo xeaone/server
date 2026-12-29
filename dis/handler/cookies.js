@@ -1,19 +1,3 @@
-/**
- * the safest cookie defaults
- * Path=/ restricts the cookie to the site origin
- * Secure prevents sending the cookie over plain text http
- * HttpOnly blocks script access via document.cookie
- * SameSite=Strict prevents cross-site sending
- * Priority=High reduces cookie-jar pressure
- */
-// export const defaultCookieOptions: CookiesOptions = {
-//     path: '/',
-//     secure: true,
-//     httpOnly: true,
-//     sameSite: 'strict',
-//     priority: 'high',
-// };
-//
 export const getRequestCookies = (context) => {
     const cookieHeader = context.headers.get('cookie') ?? '';
     return parseCookies(cookieHeader);
@@ -124,6 +108,13 @@ export const stringifyCookies = (cookies) => {
     return result;
 };
 export const cookiesSymbol = Symbol('cookies');
+/**
+ * Path=/ restricts the cookie to the site origin
+ * Secure prevents sending the cookie over plain text http
+ * HttpOnly blocks script access via document.cookie
+ * SameSite=Strict prevents cross-site sending
+ * Priority=High reduces cookie-jar pressure
+ */
 export const Cookies = (options) => {
     options.path = options.path ?? '/';
     options.secure = options.secure ?? true;
