@@ -18,38 +18,38 @@
 // function handleError (e: Event | ErrorEvent) {
 //     console.log(e instanceof ErrorEvent ? e.message : e.type);
 // }
-
-function open(e: Event) {
-    const w = e.target as WebSocket;
-    console.log('open');
-    w.send('foo');
-}
-
-function close() {
-    // const w = e.target as WebSocket;
-    console.log('close');
-}
-
-function error() {
-    // const w = e.target as WebSocket;
-    console.log('error');
-}
-
-function message() {
-    // const w = e.target as WebSocket;
-    console.log('client message: ', e.data);
-    // w.send(new Date().toString());
-}
-
-try {
-    const ws = new WebSocket('ws://localhost:8000');
-
-    ws.onopen = open;
-    ws.onclose = close;
-    ws.onerror = error;
-    ws.onmessage = message;
-
-    // ws.send('client: open');
-} catch (e) {
-    console.log(e);
-}
+// 
+// function open(e: Event) {
+//     const w = e.target as WebSocket;
+//     console.log('open');
+//     w.send('foo');
+// }
+// 
+// function close() {
+//     // const w = e.target as WebSocket;
+//     console.log('close');
+// }
+// 
+// function error() {
+//     // const w = e.target as WebSocket;
+//     console.log('error');
+// }
+// 
+// function message() {
+//     // const w = e.target as WebSocket;
+//     console.log('client message: ', e.data);
+//     // w.send(new Date().toString());
+// }
+// 
+// try {
+//     const ws = new WebSocket('ws://localhost:8000');
+// 
+//     ws.onopen = open;
+//     ws.onclose = close;
+//     ws.onerror = error;
+//     ws.onmessage = message;
+// 
+//     // ws.send('client: open');
+// } catch (e) {
+//     console.log(e);
+// }
