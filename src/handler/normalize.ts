@@ -1,4 +1,3 @@
-import { MovedPermanently } from '../status.ts';
 import type { Context } from '../types.ts';
 
 /**

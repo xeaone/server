@@ -5,7 +5,6 @@ import { Readable } from 'node:stream';
 
 import media from './media.ts';
 import message from './message.ts';
-// import { END } from './variables.ts';
 
 const { freeze } = Object;
 
@@ -14,9 +13,9 @@ export default (
     status = 200,
     method = request.method,
     state = new Map() as State,
-    body = null as BodyInit | null,
     url = new URL(request.url) as URL,
     headers = new Headers() as Headers,
+    body = null as BodyInit | null | undefined,
 ) =>
     freeze({
         url,
@@ -34,58 +33,71 @@ export default (
             }
         },
 
-        head(data?: Head) {
-            if (data === undefined || data === null) {
-                return headers;
-            } else if (data.constructor === Headers) {
-                data.forEach((value, name) => {
-                    if (value) headers.set(name, value);
-                    else headers.delete(name);
-                });
-                return this;
-            } else if (data.constructor === Array) {
-                data.forEach(([name, value]) => {
-                    if (value) headers.set(name, value);
-                    else headers.delete(name);
-                });
-                return this;
-            } else if (data.constructor === Object) {
-                Object.entries(data).forEach(([name, value]) => {
-                    if (value) headers.set(name, value);
-                    else headers.delete(name);
-                });
-
-                return this;
-            } else {
-                throw new Error('Context.head - invalid type');
-            }
+        getHeaders() {
+            return this.headers;
         },
 
-        body(data?: Body) {
-            if (data === undefined) {
-                return body;
-            } else {
-                if (data === undefined || data === null) {
-                    headers.set('content-type', media('json'));
-                    body = `{ "message": "${message(status)}" }`;
-                } else if (data instanceof Blob) {
-                    headers.set('content-type', data.type);
-                    body = data.stream();
-                } else if (data instanceof Readable) {
-                    body = Readable.toWeb(data) as ReadableStream;
-                } else if (
-                    typeof data === 'number' ||
-                    typeof data === 'string' ||
-                    typeof data === 'boolean'
-                ) {
-                    body = data.toString();
-                } else if (typeof data === 'object') {
-                    headers.set('content-type', media('json'));
-                    body = JSON.stringify(data);
-                }
-
+        setHeaders(data: Head) {
+            if (data === null || data === undefined) {
+                // maybe clear headers
                 return this;
+            } else if (data.constructor === Headers) {
+                data.forEach((value, name) => this.setHeader(name, value));
+            } else if (data.constructor === Array) {
+                data.forEach(([name, value]) => this.setHeader(name, value));
+            } else if (data.constructor === Object) {
+                Object.entries(data).forEach(([name, value]) => this.setHeader(name, value));
+            } else {
+                throw new Error('Context.setHeaders - invalid type');
             }
+
+            return this;
+        },
+
+        getHeader(name: string) {
+            return this.headers.get(name);
+        },
+
+        setHeader(name: string, value: null | undefined | string | number | boolean) {
+            if (value === null || value === undefined || value === '') {
+                this.headers.delete(name);
+            } else {
+                this.headers.set(name, value.toString());
+            }
+            return this;
+        },
+
+        getBody() {
+            return body;
+        },
+
+        setBody(data: Body) {
+            if (data === null || data === undefined) {
+                headers.set('content-type', media('json'));
+                body = `{ "message": "${message(status)}" }`;
+            } else if (data instanceof Blob) {
+                headers.set('content-type', data.type);
+                body = data.stream();
+            } else if (data instanceof Readable) {
+                body = Readable.toWeb(data) as ReadableStream;
+            } else if (typeof data === 'number' || typeof data === 'string' || typeof data === 'boolean') {
+                body = data.toString();
+            } else if (typeof data === 'object') {
+                headers.set('content-type', media('json'));
+                body = JSON.stringify(data);
+            } else {
+                throw new Error('Context.setBody - invalid type');
+            }
+
+            return this;
+        },
+
+        head(data: Head) {
+            return this.setHeaders(data);
+        },
+
+        body(data: Body) {
+            return this.setBody(data);
         },
 
         end(endStatus?: number, endBody?: Body, endHeaders?: Head) {
@@ -99,12 +111,9 @@ export default (
                     ? null
                     : body;
 
-            return new Response(finalBody, { status, headers })
+            return new Response(finalBody, { status, headers });
         },
 
-        response() {
-            return new Response(body, { status, headers });
-        },
 
         /**
          * 100s

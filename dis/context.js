@@ -2,9 +2,8 @@
 import { Readable } from 'node:stream';
 import media from './media.js';
 import message from './message.js';
-// import { END } from './variables.ts';
 const { freeze } = Object;
-export default (request, status = 200, method = request.method, state = new Map(), body = null, url = new URL(request.url), headers = new Headers()) => freeze({
+export default (request, status = 200, method = request.method, state = new Map(), url = new URL(request.url), headers = new Headers(), body = null) => freeze({
     url,
     state,
     method,
@@ -19,68 +18,72 @@ export default (request, status = 200, method = request.method, state = new Map(
             return this;
         }
     },
-    head(data) {
-        if (data === undefined || data === null) {
-            return headers;
+    getHeaders() {
+        return this.headers;
+    },
+    setHeaders(data) {
+        if (data === null || data === undefined) {
+            // maybe clear headers
+            return this;
         }
         else if (data.constructor === Headers) {
-            data.forEach((value, name) => {
-                if (value)
-                    headers.set(name, value);
-                else
-                    headers.delete(name);
-            });
-            return this;
+            data.forEach((value, name) => this.setHeader(name, value));
         }
         else if (data.constructor === Array) {
-            data.forEach(([name, value]) => {
-                if (value)
-                    headers.set(name, value);
-                else
-                    headers.delete(name);
-            });
-            return this;
+            data.forEach(([name, value]) => this.setHeader(name, value));
         }
         else if (data.constructor === Object) {
-            Object.entries(data).forEach(([name, value]) => {
-                if (value)
-                    headers.set(name, value);
-                else
-                    headers.delete(name);
-            });
-            return this;
+            Object.entries(data).forEach(([name, value]) => this.setHeader(name, value));
         }
         else {
-            throw new Error('Context.head - invalid type');
+            throw new Error('Context.setHeaders - invalid type');
         }
+        return this;
+    },
+    getHeader(name) {
+        return this.headers.get(name);
+    },
+    setHeader(name, value) {
+        if (value === null || value === undefined || value === '') {
+            this.headers.delete(name);
+        }
+        else {
+            this.headers.set(name, value.toString());
+        }
+        return this;
+    },
+    getBody() {
+        return body;
+    },
+    setBody(data) {
+        if (data === null || data === undefined) {
+            headers.set('content-type', media('json'));
+            body = `{ "message": "${message(status)}" }`;
+        }
+        else if (data instanceof Blob) {
+            headers.set('content-type', data.type);
+            body = data.stream();
+        }
+        else if (data instanceof Readable) {
+            body = Readable.toWeb(data);
+        }
+        else if (typeof data === 'number' || typeof data === 'string' || typeof data === 'boolean') {
+            body = data.toString();
+        }
+        else if (typeof data === 'object') {
+            headers.set('content-type', media('json'));
+            body = JSON.stringify(data);
+        }
+        else {
+            throw new Error('Context.setBody - invalid type');
+        }
+        return this;
+    },
+    head(data) {
+        return this.setHeaders(data);
     },
     body(data) {
-        if (data === undefined) {
-            return body;
-        }
-        else {
-            if (data === undefined || data === null) {
-                headers.set('content-type', media('json'));
-                body = `{ "message": "${message(status)}" }`;
-            }
-            else if (data instanceof Blob) {
-                headers.set('content-type', data.type);
-                body = data.stream();
-            }
-            else if (data instanceof Readable) {
-                body = Readable.toWeb(data);
-            }
-            else if (typeof data === 'number' ||
-                typeof data === 'string' ||
-                typeof data === 'boolean') {
-                body = data.toString();
-            }
-            else if (typeof data === 'object') {
-                headers.set('content-type', media('json'));
-                body = JSON.stringify(data);
-            }
-            return this;
-        }
+        return this.setBody(data);
     },
     end(endStatus, endBody, endHeaders) {
         if (endStatus !== undefined)
@@ -94,9 +97,6 @@ export default (request, status = 200, method = request.method, state = new Map(
             ? null
             : body;
         return new Response(finalBody, { status, headers });
-    },
-    response() {
-        return new Response(body, { status, headers });
     },
     /**
      * 100s
@@ -215,7 +215,7 @@ export default (request, status = 200, method = request.method, state = new Map(
     preconditionFailed(endBody, endHeaders) {
         return this.end(412, endBody, endHeaders);
     },
-    requestEntityTooLarge(endBody, endHeaders) {
+    contentTooLarge(endBody, endHeaders) {
         return this.end(413, endBody, endHeaders);
     },
     requestURITooLong(endBody, endHeaders) {

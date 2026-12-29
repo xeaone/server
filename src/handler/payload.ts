@@ -1,4 +1,3 @@
-// import { arrayBuffer, blob, json, text } from 'node:stream/consumers';
 import type { Context } from '../types.ts';
 
 type PayloadOptions = {

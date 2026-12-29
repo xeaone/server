@@ -24,18 +24,10 @@ export type State = Map<symbol, any>;
 
 // export type Body = BodyInit | null | undefined;
 
-export type Head = HeadersInit | null | undefined;
+export type Head = HeadersInit | Record<PropertyKey, string | number | boolean> | null | undefined;
 
 export type Body =
-    | BodyInit
-    | null
-    | number
-    | string
-    | boolean
-    | undefined
-    | Array<any>
-    | ReadableStream
-    | Record<any, any>;
+    BodyInit | null | number | string | boolean | undefined | Array<any> | ReadableStream | Record<any, any>;
 
 // export type Body =
 //     | null
@@ -85,16 +77,7 @@ export type Context = ReturnType<typeof context>;
 export type Methods = (typeof methods)[number];
 export type Listener = (request: Request) => Promise<Response | void> | Response | void;
 export type Handle = (context: Context) => Promise<Response | void> | Response | symbol | void;
-// export type Handle = (context: Context) => Promise<Response | symbol | void> | Response | symbol | void;
+
 
 export type Method =
-    | 'GET'
-    | 'QUERY'
-    | 'HEAD'
-    | 'OPTIONS'
-    | 'TRACE'
-    | 'PUT'
-    | 'DELETE'
-    | 'POST'
-    | 'PATCH'
-    | 'CONNECT';
+    'GET' | 'QUERY' | 'HEAD' | 'OPTIONS' | 'TRACE' | 'PUT' | 'DELETE' | 'POST' | 'PATCH' | 'CONNECT';

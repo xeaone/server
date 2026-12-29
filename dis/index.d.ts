@@ -33,17 +33,22 @@ declare const _default: {
     readonly server: typeof Server;
     readonly Handler: typeof Handler;
     readonly handler: typeof Handler;
-    readonly Context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, body?: BodyInit | null, url?: URL, headers?: Headers) => Readonly<{
+    readonly Context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, url?: URL, headers?: Headers, body?: BodyInit | null | undefined) => Readonly<{
         url: URL;
         state: import("./types.ts").State;
         method: string;
         request: Request;
         headers: Headers;
         status(data?: number): number | /*elided*/ any;
-        head(data?: import("./types.ts").Head): Headers | /*elided*/ any;
-        body(data?: import("./types.ts").Body): /*elided*/ any | BodyInit | null;
+        getHeaders(): Headers;
+        setHeaders(data: import("./types.ts").Head): /*elided*/ any;
+        getHeader(name: string): string | null;
+        setHeader(name: string, value: null | undefined | string | number | boolean): /*elided*/ any;
+        getBody(): BodyInit | null | undefined;
+        setBody(data: import("./types.ts").Body): /*elided*/ any;
+        head(data: import("./types.ts").Head): /*elided*/ any;
+        body(data: import("./types.ts").Body): /*elided*/ any;
         end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
-        response(): Response;
         proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
@@ -79,7 +84,7 @@ declare const _default: {
         gone(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         lengthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         preconditionFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
-        requestEntityTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        contentTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         requestURITooLong(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         unsupportedMediaType(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         rangeNotSatisfiable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
@@ -107,17 +112,22 @@ declare const _default: {
         notExtended(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         networkAuthenticationRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
     }>;
-    readonly context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, body?: BodyInit | null, url?: URL, headers?: Headers) => Readonly<{
+    readonly context: (request: Request, status?: number, method?: string, state?: import("./types.ts").State, url?: URL, headers?: Headers, body?: BodyInit | null | undefined) => Readonly<{
         url: URL;
         state: import("./types.ts").State;
         method: string;
         request: Request;
         headers: Headers;
         status(data?: number): number | any;
-        head(data?: import("./types.ts").Head): Headers | any;
-        body(data?: import("./types.ts").Body): any | BodyInit | null;
+        getHeaders(): Headers;
+        setHeaders(data: import("./types.ts").Head): any;
+        getHeader(name: string): string | null;
+        setHeader(name: string, value: null | undefined | string | number | boolean): any;
+        getBody(): BodyInit | null | undefined;
+        setBody(data: import("./types.ts").Body): any;
+        head(data: import("./types.ts").Head): any;
+        body(data: import("./types.ts").Body): any;
         end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
-        response(): Response;
         proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
@@ -153,7 +163,7 @@ declare const _default: {
         gone(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         lengthRequired(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         preconditionFailed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
-        requestEntityTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        contentTooLarge(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         requestURITooLong(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         unsupportedMediaType(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         rangeNotSatisfiable(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;

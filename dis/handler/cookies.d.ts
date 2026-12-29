@@ -1,4 +1,4 @@
-import { Context } from '../types.ts';
+import type { Context } from '../types.ts';
 export interface CookieOptions {
     path?: string;
     expires?: Date;

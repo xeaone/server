@@ -1,16 +1,21 @@
 import type { Body, Head, State } from './types.ts';
 export default _default;
-declare function _default(request: Request, status?: number, method?: string, state?: State, body?: BodyInit | null, url?: URL, headers?: Headers): Readonly<{
+declare function _default(request: Request, status?: number, method?: string, state?: State, url?: URL, headers?: Headers, body?: BodyInit | null | undefined): Readonly<{
     url: URL;
     state: State;
     method: string;
     request: Request;
     headers: Headers;
     status(data?: number): number | /*elided*/ any;
-    head(data?: Head): Headers | /*elided*/ any;
-    body(data?: Body): /*elided*/ any | BodyInit | null;
+    getHeaders(): Headers;
+    setHeaders(data: Head): /*elided*/ any;
+    getHeader(name: string): string | null;
+    setHeader(name: string, value: null | undefined | string | number | boolean): /*elided*/ any;
+    getBody(): BodyInit | null | undefined;
+    setBody(data: Body): /*elided*/ any;
+    head(data: Head): /*elided*/ any;
+    body(data: Body): /*elided*/ any;
     end(endStatus?: number, endBody?: Body, endHeaders?: Head): Response;
-    response(): Response;
     /**
      * 100s
      * */
@@ -58,7 +63,7 @@ declare function _default(request: Request, status?: number, method?: string, st
     gone(endBody?: Body, endHeaders?: Head): Response;
     lengthRequired(endBody?: Body, endHeaders?: Head): Response;
     preconditionFailed(endBody?: Body, endHeaders?: Head): Response;
-    requestEntityTooLarge(endBody?: Body, endHeaders?: Head): Response;
+    contentTooLarge(endBody?: Body, endHeaders?: Head): Response;
     requestURITooLong(endBody?: Body, endHeaders?: Head): Response;
     unsupportedMediaType(endBody?: Body, endHeaders?: Head): Response;
     rangeNotSatisfiable(endBody?: Body, endHeaders?: Head): Response;

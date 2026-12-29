@@ -111,6 +111,11 @@ export default function File(options) {
         path = path.replace(/\/+$/, '');
         // prepend root
         path = join(root, path);
+        // Security: prevent path traversal attacks
+        path = resolve(path);
+        if (!path.startsWith(root)) {
+            return context.forbidden('Path traversal');
+        }
         // add index.html if there is no extension
         const extension = extname(path);
         if (!extension) {
