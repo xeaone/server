@@ -114,6 +114,10 @@ export default (
             return new Response(finalBody, { status, headers });
         },
 
+        redirect(location: string, code?: number) {
+            this.setHeader('location', location);
+            return this.end(code ?? 302);
+        },
 
         /**
          * 100s

@@ -1,5 +1,4 @@
 import type { Context, Handle } from './types.ts';
-// import { END } from './variables.ts';
 
 /**
  *

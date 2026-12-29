@@ -49,6 +49,7 @@ declare const _default: {
         head(data: import("./types.ts").Head): /*elided*/ any;
         body(data: import("./types.ts").Body): /*elided*/ any;
         end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        redirect(location: string, code?: number): Response;
         proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
@@ -128,6 +129,7 @@ declare const _default: {
         head(data: import("./types.ts").Head): any;
         body(data: import("./types.ts").Body): any;
         end(endStatus?: number, endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
+        redirect(location: string, code?: number): Response;
         proceed(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         switchingProtocols(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;
         processing(endBody?: import("./types.ts").Body, endHeaders?: import("./types.ts").Head): Response;

@@ -16,6 +16,7 @@ declare function _default(request: Request, status?: number, method?: string, st
     head(data: Head): /*elided*/ any;
     body(data: Body): /*elided*/ any;
     end(endStatus?: number, endBody?: Body, endHeaders?: Head): Response;
+    redirect(location: string, code?: number): Response;
     /**
      * 100s
      * */

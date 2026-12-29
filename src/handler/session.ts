@@ -7,8 +7,8 @@ const minute = second * 60;
 const hour = minute * 60;
 const day = hour * 24;
 
-type Callback = (context: Context) => Promise<void> | void;
 type Exclude = [method: string, path: string, ...paths: string[]];
+type Callback = (context: Context) => Promise<Response |void> | Response |void;
 
 type SessionData = Record<string, any>;
 
@@ -159,7 +159,6 @@ export default function Session(options: SessionOptions) {
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
 
     return async (context: Context): Promise<Response | void> => {
-        // return async (context: Context): Promise<Response | symbol | void> => {
         context.state.set(sessionSymbol, { options, data: null });
 
         // if path and method excluded then skip auth check
@@ -170,10 +169,10 @@ export default function Session(options: SessionOptions) {
         const cookie = (context.request.headers.get('cookie') ?? '').match(pattern)?.[3] ?? '';
         if (!cookie) return unauthorized(context);
 
-        const data = extract(options, cookie);
-        if (!data) return unauthorized(context);
+        const extraced = extract(options, cookie);
+        if (!extraced) return unauthorized(context);
 
-        context.state.set(sessionSymbol, { options, data });
+        context.state.set(sessionSymbol, { options, data: extraced });
 
         if (options.validate) {
             await options.validate(context);

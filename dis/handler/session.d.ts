@@ -1,6 +1,6 @@
 import type { Context } from '../types.ts';
-type Callback = (context: Context) => Promise<void> | void;
 type Exclude = [method: string, path: string, ...paths: string[]];
+type Callback = (context: Context) => Promise<Response | void> | Response | void;
 type SessionData = Record<string, any>;
 interface SessionOptions {
     secret: string;

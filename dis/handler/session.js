@@ -115,7 +115,6 @@ export default function Session(options) {
     /** get cookie value by name */
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
     return async (context) => {
-        // return async (context: Context): Promise<Response | symbol | void> => {
         context.state.set(sessionSymbol, { options, data: null });
         // if path and method excluded then skip auth check
         if (excluded(context.method, context.url.pathname, options.exclude)) {
@@ -124,10 +123,10 @@ export default function Session(options) {
         const cookie = (context.request.headers.get('cookie') ?? '').match(pattern)?.[3] ?? '';
         if (!cookie)
             return unauthorized(context);
-        const data = extract(options, cookie);
-        if (!data)
+        const extraced = extract(options, cookie);
+        if (!extraced)
             return unauthorized(context);
-        context.state.set(sessionSymbol, { options, data });
+        context.state.set(sessionSymbol, { options, data: extraced });
         if (options.validate) {
             await options.validate(context);
         }

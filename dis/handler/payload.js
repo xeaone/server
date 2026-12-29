@@ -11,7 +11,8 @@ const combine = (chunks, size) => {
     return result;
 };
 export const payloadSymbol = Symbol('payload');
-export const payloadData = (context) => {
+// todo add parse override feature
+export const payloadData = (context, parse) => {
     const state = context.state.get(payloadSymbol);
     if (!state)
         throw new Error('Payload - not initialized');
@@ -24,37 +25,35 @@ export const payloadData = (context) => {
         return null;
     }
     const contentType = context.request.headers.get('content-type') || '';
-    if (state.options.methods?.includes(context.method)) {
-        if (state.options.parse === 'auto') {
-            if (contentType.includes('text/plain')) {
-                state.data = decoder.decode(state.buffer);
-            }
-            else if (contentType.includes('application/json')) {
-                const text = decoder.decode(state.buffer);
-                state.data = JSON.parse(text);
-            }
-            else if (contentType.includes('application/x-www-form-urlencoded')) {
-                const text = decoder.decode(state.buffer);
-                state.data = Object.fromEntries(new URLSearchParams(text));
-            }
+    if (state.options.parse === 'auto') {
+        if (contentType.includes('text/plain')) {
+            state.data = decoder.decode(state.buffer);
         }
-        else if (state.options.parse === 'json') {
+        else if (contentType.includes('application/json')) {
             const text = decoder.decode(state.buffer);
             state.data = JSON.parse(text);
         }
-        else if (state.options.parse === 'text') {
-            state.data = decoder.decode(state.buffer);
-        }
-        else if (state.options.parse === 'blob') {
-            state.data = new Blob([state.buffer]);
-        }
-        else if (state.options.parse === 'arrayBuffer') {
-            state.data = state.buffer;
-        }
-        else if (state.options.parse === 'urlencoded') {
+        else if (contentType.includes('application/x-www-form-urlencoded')) {
             const text = decoder.decode(state.buffer);
             state.data = Object.fromEntries(new URLSearchParams(text));
         }
+    }
+    else if (state.options.parse === 'json') {
+        const text = decoder.decode(state.buffer);
+        state.data = JSON.parse(text);
+    }
+    else if (state.options.parse === 'text') {
+        state.data = decoder.decode(state.buffer);
+    }
+    else if (state.options.parse === 'blob') {
+        state.data = new Blob([state.buffer]);
+    }
+    else if (state.options.parse === 'arrayBuffer') {
+        state.data = state.buffer;
+    }
+    else if (state.options.parse === 'urlencoded') {
+        const text = decoder.decode(state.buffer);
+        state.data = Object.fromEntries(new URLSearchParams(text));
     }
     return state.data;
 };
@@ -84,6 +83,8 @@ export default function Payload(options = {}) {
         if (state.buffer)
             return;
         if (!context.request.body)
+            return;
+        if (!state.options.methods?.includes(context.method))
             return;
         let size = 0;
         const chunks = [];

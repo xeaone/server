@@ -1,8 +1,10 @@
 import type { Context } from '../types.ts';
 
+type PayloadParse = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
+
 type PayloadOptions = {
     methods?: string[];
-    parse?: 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
+    parse?: PayloadParse;
     limit?: number; // Maximum body size in bytes (default: 1MB)
 };
 
@@ -32,7 +34,8 @@ const combine = (chunks: Array<Uint8Array<ArrayBuffer>>, size: number) => {
 
 export const payloadSymbol = Symbol('payload');
 
-export const payloadData = <R = any>(context: Context): R => {
+// todo add parse override feature
+export const payloadData = <R = any>(context: Context, parse?: PayloadParse): R => {
     const state = context.state.get(payloadSymbol) as undefined | PayloadState;
     if (!state) throw new Error('Payload - not initialized');
 
@@ -46,30 +49,28 @@ export const payloadData = <R = any>(context: Context): R => {
 
     const contentType = context.request.headers.get('content-type') || '';
 
-    if (state.options.methods?.includes(context.method)) {
-        if (state.options.parse === 'auto') {
-            if (contentType.includes('text/plain')) {
-                state.data = decoder.decode(state.buffer);
-            } else if (contentType.includes('application/json')) {
-                const text = decoder.decode(state.buffer);
-                state.data = JSON.parse(text);
-            } else if (contentType.includes('application/x-www-form-urlencoded')) {
-                const text = decoder.decode(state.buffer);
-                state.data = Object.fromEntries(new URLSearchParams(text));
-            }
-        } else if (state.options.parse === 'json') {
+    if (state.options.parse === 'auto') {
+        if (contentType.includes('text/plain')) {
+            state.data = decoder.decode(state.buffer);
+        } else if (contentType.includes('application/json')) {
             const text = decoder.decode(state.buffer);
             state.data = JSON.parse(text);
-        } else if (state.options.parse === 'text') {
-            state.data = decoder.decode(state.buffer);
-        } else if (state.options.parse === 'blob') {
-            state.data = new Blob([state.buffer]);
-        } else if (state.options.parse === 'arrayBuffer') {
-            state.data = state.buffer;
-        } else if (state.options.parse === 'urlencoded') {
+        } else if (contentType.includes('application/x-www-form-urlencoded')) {
             const text = decoder.decode(state.buffer);
             state.data = Object.fromEntries(new URLSearchParams(text));
         }
+    } else if (state.options.parse === 'json') {
+        const text = decoder.decode(state.buffer);
+        state.data = JSON.parse(text);
+    } else if (state.options.parse === 'text') {
+        state.data = decoder.decode(state.buffer);
+    } else if (state.options.parse === 'blob') {
+        state.data = new Blob([state.buffer]);
+    } else if (state.options.parse === 'arrayBuffer') {
+        state.data = state.buffer;
+    } else if (state.options.parse === 'urlencoded') {
+        const text = decoder.decode(state.buffer);
+        state.data = Object.fromEntries(new URLSearchParams(text));
     }
 
     return state.data as R;
@@ -105,6 +106,7 @@ export default function Payload(options: PayloadOptions = {}) {
 
         if (state.buffer) return;
         if (!context.request.body) return;
+        if (!state.options.methods?.includes(context.method)) return;
 
         let size = 0;
         const chunks: Array<Uint8Array<ArrayBuffer>> = [];

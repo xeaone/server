@@ -98,6 +98,10 @@ export default (request, status = 200, method = request.method, state = new Map(
             : body;
         return new Response(finalBody, { status, headers });
     },
+    redirect(location, code) {
+        this.setHeader('location', location);
+        return this.end(code ?? 302);
+    },
     /**
      * 100s
      * */
