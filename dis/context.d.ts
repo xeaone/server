@@ -1,6 +1,6 @@
 import type { Body, Head, State } from './types.ts';
-export default _default;
-declare function _default(request: Request, status?: number, method?: string, state?: State, url?: URL, headers?: Headers, body?: BodyInit | null | undefined): Readonly<{
+export type Context = ReturnType<typeof Context>;
+export declare const Context: (request: Request, status?: number, method?: string, state?: State, url?: URL, headers?: Headers, body?: BodyInit | null | undefined) => Readonly<{
     url: URL;
     state: State;
     method: string;

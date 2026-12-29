@@ -1,6 +1,6 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
-type PayloadParse = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'urlencoded';
+type PayloadParse = 'auto' | 'json' | 'text' | 'blob' | 'bytes' | 'urlencoded';
 
 type PayloadOptions = {
     methods?: string[];
@@ -10,17 +10,14 @@ type PayloadOptions = {
 
 interface PayloadState {
     data: any;
-    ran: boolean;
-    buffer: Uint8Array<ArrayBuffer> | null;
-    // buffer: Buffer | null;
     options: PayloadOptions;
+    bytes: Uint8Array<ArrayBuffer> | null;
 }
 
 const mb1 = 1024 * 1024;
 const decoder = new TextDecoder();
 
 const combine = (chunks: Array<Uint8Array<ArrayBuffer>>, size: number) => {
-    // 2. Allocate a single Uint8Array of the exact size
     const result = new Uint8Array(size);
 
     let offset = 0;
@@ -34,53 +31,54 @@ const combine = (chunks: Array<Uint8Array<ArrayBuffer>>, size: number) => {
 
 export const payloadSymbol = Symbol('payload');
 
-// todo add parse override feature
 export const payloadData = <R = any>(context: Context, parse?: PayloadParse): R => {
     const state = context.state.get(payloadSymbol) as undefined | PayloadState;
     if (!state) throw new Error('Payload - not initialized');
 
-    if (state.ran) return state.data;
-    else state.ran = true;
+    const mode = parse ?? state.options.parse;
 
-    if (!state.buffer) {
-        state.data = null;
-        return null as R;
-    }
+    if (!state.bytes) return state.data as R;
 
-    const contentType = context.request.headers.get('content-type') || '';
-
-    if (state.options.parse === 'auto') {
+    if (mode === 'auto') {
+        const contentType = context.request.headers.get('content-type') || '';
         if (contentType.includes('text/plain')) {
-            state.data = decoder.decode(state.buffer);
+            state.data = decoder.decode(state.bytes);
         } else if (contentType.includes('application/json')) {
-            const text = decoder.decode(state.buffer);
+            const text = decoder.decode(state.bytes);
             state.data = JSON.parse(text);
+        } else if (contentType.includes('application/octet-stream')) {
+            state.data = state.bytes;
         } else if (contentType.includes('application/x-www-form-urlencoded')) {
-            const text = decoder.decode(state.buffer);
+            const text = decoder.decode(state.bytes);
             state.data = Object.fromEntries(new URLSearchParams(text));
+        } else {
+            state.data = state.bytes;
         }
-    } else if (state.options.parse === 'json') {
-        const text = decoder.decode(state.buffer);
+        // contentType.includes('multipart/form-data')
+    } else if (mode === 'json') {
+        const text = decoder.decode(state.bytes);
         state.data = JSON.parse(text);
-    } else if (state.options.parse === 'text') {
-        state.data = decoder.decode(state.buffer);
-    } else if (state.options.parse === 'blob') {
-        state.data = new Blob([state.buffer]);
-    } else if (state.options.parse === 'arrayBuffer') {
-        state.data = state.buffer;
-    } else if (state.options.parse === 'urlencoded') {
-        const text = decoder.decode(state.buffer);
+    } else if (mode === 'text') {
+        state.data = decoder.decode(state.bytes);
+    } else if (mode === 'blob') {
+        state.data = new Blob([state.bytes]);
+    } else if (mode === 'bytes') {
+        state.data = state.bytes;
+    } else if (mode === 'urlencoded') {
+        const text = decoder.decode(state.bytes);
         state.data = Object.fromEntries(new URLSearchParams(text));
+    } else {
+        state.data = state.bytes;
     }
 
     return state.data as R;
 };
 
 /**
- * Creates middleware that parses request bodies and exposes the result as `context.payload`.
+ * Creates middleware that parses request bodies and exposes the result as .
  * By default, it selects the parser from the request's Content-Type header.
  */
-export default function Payload(options: PayloadOptions = {}) {
+export const Payload = (options: PayloadOptions = {}) => {
     options.parse = options?.parse ?? 'auto';
     options.methods = options?.methods ?? ['POST', 'PUT', 'PATCH', 'QUERY'];
 
@@ -89,22 +87,11 @@ export default function Payload(options: PayloadOptions = {}) {
     return async (context: Context): Promise<Response | void> => {
         if (context.state.has(payloadSymbol)) return;
 
-        const state: PayloadState = {
-            options,
-            data: null,
-            ran: false,
-            buffer: null,
-        };
+        const state: PayloadState = { options, data: null, bytes: null };
 
         context.state.set(payloadSymbol, state);
 
-        //         const contentLength = context.request.headers.get('content-length');
-        //         const transferEncoding = context.request.headers.get('transfer-encoding');
-        //
-        //         if (!transferEncoding) return;
-        //         if (!contentLength || Number(contentLength) > limit) return;
-
-        if (state.buffer) return;
+        if (state.bytes) return;
         if (!context.request.body) return;
         if (!state.options.methods?.includes(context.method)) return;
 
@@ -118,6 +105,6 @@ export default function Payload(options: PayloadOptions = {}) {
             chunks.push(chunk);
         }
 
-        state.buffer = combine(chunks, size);
+        state.bytes = combine(chunks, size);
     };
-}
+};

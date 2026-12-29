@@ -1,4 +1,4 @@
-export default function Cache(options = {}) {
+export const Cache = (options = {}) => {
     options = {
         maxAge: 0,
         public: false,
@@ -34,5 +34,5 @@ export default function Cache(options = {}) {
         }
         context.headers.set('cache-control', value.join(', '));
     };
-}
+};
 //# sourceMappingURL=cache.js.map

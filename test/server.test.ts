@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { Server, Handler, Context } from '../src/index.ts';
+import { Server } from '../src/index.ts';
 import { port } from './tools.ts';
 
 test('server can be created and started', async () => {

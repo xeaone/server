@@ -1,9 +1,9 @@
 // import { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { Readable } from 'node:stream';
-import media from './media.js';
-import message from './message.js';
+import { mediaType } from './media.js';
+import { statusMessage } from './status.js';
 const { freeze } = Object;
-export default (request, status = 200, method = request.method, state = new Map(), url = new URL(request.url), headers = new Headers(), body = null) => freeze({
+export const Context = (request, status = 200, method = request.method, state = new Map(), url = new URL(request.url), headers = new Headers(), body = null) => freeze({
     url,
     state,
     method,
@@ -57,8 +57,8 @@ export default (request, status = 200, method = request.method, state = new Map(
     },
     setBody(data) {
         if (data === null || data === undefined) {
-            headers.set('content-type', media('json'));
-            body = `{ "message": "${message(status)}" }`;
+            headers.set('content-type', mediaType('json'));
+            body = `{ "message": "${statusMessage(status)}" }`;
         }
         else if (data instanceof Blob) {
             headers.set('content-type', data.type);
@@ -71,7 +71,7 @@ export default (request, status = 200, method = request.method, state = new Map(
             body = data.toString();
         }
         else if (typeof data === 'object') {
-            headers.set('content-type', media('json'));
+            headers.set('content-type', mediaType('json'));
             body = JSON.stringify(data);
         }
         else {

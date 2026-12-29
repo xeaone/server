@@ -1,4 +1,4 @@
-export default function Normalize(options) {
+export const Normalize = (options) => {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
     return (context) => {
@@ -38,5 +38,5 @@ export default function Normalize(options) {
             return context.movedPermanently();
         }
     };
-}
+};
 //# sourceMappingURL=normalize.js.map

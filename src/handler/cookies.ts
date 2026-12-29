@@ -1,6 +1,6 @@
-import type{ Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
-export interface CookieOptions {
+interface CookiesOptions {
     path?: string;
     expires?: Date;
     maxAge?: number;
@@ -12,40 +12,70 @@ export interface CookieOptions {
     sameSite?: 'lax' | 'strict' | 'none';
 }
 
-export interface Cookie extends CookieOptions {
-    value: any;
+interface CookieItem {
+    value: string;
+    path?: string;
+    expires?: Date;
+    maxAge?: number;
+    domain?: string;
+    secure?: boolean;
+    httpOnly?: boolean;
+    partitioned?: boolean;
+    priority?: 'low' | 'medium' | 'high';
+    sameSite?: 'lax' | 'strict' | 'none';
 }
 
-export interface Cookies {
-    [key: string]: Cookie;
+interface CookieItems {
+    [key: string]: CookieItem;
 }
 
-/**
- * the safest cookie defaults
- * Path=/ restricts the cookie to the site origin
- * Secure prevents sending the cookie over plain text http
- * HttpOnly blocks script access via document.cookie
- * SameSite=Strict prevents cross-site sending
- * Priority=High reduces cookie-jar pressure
- */
-export const defaultCookieOptions: CookieOptions = {
-    path: '/',
-    secure: true,
-    httpOnly: true,
-    sameSite: 'strict',
-    priority: 'high',
+interface CookiesState {
+    options: CookiesOptions;
+}
+
+export const getRequestCookies = (context: Context) => {
+    const cookieHeader = context.headers.get('cookie') ?? '';
+    return parseCookies(cookieHeader);
 };
 
-export const getRequestCookie = (context: Context) => {};
-export const getResponseCookie = (context: Context) => {};
-export const setResponseCookie = (context: Context) => {};
+export const getResponseCookies = (context: Context) => {
+    const cookieHeader = context.headers.get('set-cookie') ?? '';
+    return parseCookies(cookieHeader);
+};
 
-export const getCookies = (cookies: string): Cookies => {
+export const setResponseCookies = (context: Context, cookies: CookieItems) => {
+    const state = context.state.get(cookiesSymbol) as CookiesState | undefined;
+    if (!state) throw new Error('Cookies - not registered');
+
+    const { options } = state;
+
+    const currentCookies = context.headers.get('set-cookie') ?? '';
+    const parsedCookies = parseCookies(currentCookies);
+    const mergedCookies = Object.assign(parsedCookies, cookies);
+
+    for (const name in cookies) {
+        const cookie = mergedCookies[name];
+        cookie.path = cookie.path ?? options.path;
+        cookie.domain = cookie.domain ?? options.domain;
+        cookie.secure = cookie.secure ?? options.secure;
+        cookie.maxAge = cookie.maxAge ?? options.maxAge;
+        cookie.expires = cookie.expires ?? options.expires;
+        cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
+        cookie.sameSite = cookie.sameSite ?? options.sameSite;
+        cookie.priority = cookie.priority ?? options.priority;
+        cookie.partitioned = cookie.partitioned ?? options.partitioned;
+    }
+
+    const newCookies = stringifyCookies(mergedCookies);
+    context.setHeader('set-cookie', newCookies);
+};
+
+export const parseCookies = (cookies: string): CookieItems => {
     const parts = cookies.split(/\s*;\s*/);
 
-    const results: Cookies = {};
+    const results: CookieItems = {};
 
-    let cookie: Cookie = { value: '' };
+    let cookie: CookieItem = { value: '' };
     for (const part of parts) {
         if (!part) continue;
         const [name, value] = part.split(/\s*=\s*/);
@@ -84,7 +114,7 @@ export const getCookies = (cookies: string): Cookies => {
     return results;
 };
 
-export const setCookies = (cookies: Cookies): string => {
+export const stringifyCookies = (cookies: CookieItems): string => {
     let result = '';
 
     for (const name in cookies) {
@@ -111,4 +141,25 @@ export const setCookies = (cookies: Cookies): string => {
     }
 
     return result;
+};
+
+export const cookiesSymbol = Symbol('cookies');
+
+/**
+ * Path=/ restricts the cookie to the site origin
+ * Secure prevents sending the cookie over plain text http
+ * HttpOnly blocks script access via document.cookie
+ * SameSite=Strict prevents cross-site sending
+ * Priority=High reduces cookie-jar pressure
+ */
+export const Cookies = (options: CookiesOptions) => {
+    options.path = options.path ?? '/';
+    options.secure = options.secure ?? true;
+    options.httpOnly = options.httpOnly ?? true;
+    options.priority = options.priority ?? 'high';
+    options.sameSite = options.sameSite ?? 'strict';
+
+    return (context: Context) => {
+        context.state.set(cookiesSymbol, { options });
+    };
 };

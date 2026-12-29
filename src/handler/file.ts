@@ -1,12 +1,12 @@
 import type { Stats } from 'node:fs';
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 
 import { entryFolder } from '../node/tool.ts';
 
-import media from '../media.ts';
+import { mediaType } from '../media.ts';
 
 const entry = entryFolder();
 
@@ -62,7 +62,7 @@ const parseRange = function (range: string | undefined, size: number) {
 };
 
 const send = async (context: Context, path: string, stats: Stats): Promise<Response> => {
-    const contentType = media(path);
+    const contentType = mediaType(path);
 
     // last modified header if modification timestamp is available
     if (stats.mtime) context.headers.set('last-modified', stats.mtime.toUTCString());
@@ -110,7 +110,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
     return context.partialContent(body);
 };
 
-export default function File(options?: FileOptions) {
+export const File = (options?: FileOptions) => {
     if (!options?.path) throw new Error('File - root required');
 
     const spa = options?.spa ?? false;

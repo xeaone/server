@@ -1,5 +1,5 @@
-import type { Context } from '../types.ts';
-export interface CookieOptions {
+import type { Context } from '../context.ts';
+interface CookiesOptions {
     path?: string;
     expires?: Date;
     maxAge?: number;
@@ -10,11 +10,20 @@ export interface CookieOptions {
     priority?: 'low' | 'medium' | 'high';
     sameSite?: 'lax' | 'strict' | 'none';
 }
-export interface Cookie extends CookieOptions {
-    value: any;
+interface CookieItem {
+    value: string;
+    path?: string;
+    expires?: Date;
+    maxAge?: number;
+    domain?: string;
+    secure?: boolean;
+    httpOnly?: boolean;
+    partitioned?: boolean;
+    priority?: 'low' | 'medium' | 'high';
+    sameSite?: 'lax' | 'strict' | 'none';
 }
-export interface Cookies {
-    [key: string]: Cookie;
+interface CookieItems {
+    [key: string]: CookieItem;
 }
 /**
  * the safest cookie defaults
@@ -24,10 +33,12 @@ export interface Cookies {
  * SameSite=Strict prevents cross-site sending
  * Priority=High reduces cookie-jar pressure
  */
-export declare const defaultCookieOptions: CookieOptions;
-export declare const getRequestCookie: (context: Context) => void;
-export declare const getResponseCookie: (context: Context) => void;
-export declare const setResponseCookie: (context: Context) => void;
-export declare const getCookies: (cookies: string) => Cookies;
-export declare const setCookies: (cookies: Cookies) => string;
+export declare const getRequestCookies: (context: Context) => CookieItems;
+export declare const getResponseCookies: (context: Context) => CookieItems;
+export declare const setResponseCookies: (context: Context, cookies: CookieItems) => void;
+export declare const parseCookies: (cookies: string) => CookieItems;
+export declare const stringifyCookies: (cookies: CookieItems) => string;
+export declare const cookiesSymbol: unique symbol;
+export declare const Cookies: (options: CookiesOptions) => (context: Context) => void;
+export {};
 //# sourceMappingURL=cookies.d.ts.map

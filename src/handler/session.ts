@@ -1,4 +1,5 @@
-import type { Context } from '../types.ts';
+import type { Handle } from '../types.ts';
+import type { Context } from '../context.ts';
 
 import crypto from 'node:crypto';
 
@@ -8,7 +9,6 @@ const hour = minute * 60;
 const day = hour * 24;
 
 type Exclude = [method: string, path: string, ...paths: string[]];
-type Callback = (context: Context) => Promise<Response |void> | Response |void;
 
 type SessionData = Record<string, any>;
 
@@ -25,9 +25,9 @@ interface SessionOptions {
     partitioned?: boolean;
     sameSite?: 'Strict' | 'Lax' | 'None';
 
-    validate?: Callback;
-    forbidden?: Callback;
-    unauthorized?: Callback;
+    validate?: Handle;
+    forbidden?: Handle;
+    unauthorized?: Handle;
 }
 
 interface SessionState {
@@ -134,7 +134,7 @@ export const sessionData = (context: Context): SessionData => {
     return state.data;
 };
 
-export default function Session(options: SessionOptions) {
+export const Session = (options: SessionOptions) => {
     if (!options) throw new Error('Session - options required');
     if (!options.secret) throw new Error('Session - secret required');
 
@@ -178,4 +178,4 @@ export default function Session(options: SessionOptions) {
             await options.validate(context);
         }
     };
-}
+};

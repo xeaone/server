@@ -1,4 +1,4 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 /**
  * ## Normalize URL
  * Strips ending `index.html`, `.html`, `/` and replaces duplicate `//`
@@ -10,6 +10,6 @@ interface NormalizeOptions {
     www?: boolean;
     https?: boolean;
 }
-export default function Normalize(options?: NormalizeOptions): (context: Context) => Response | void;
+export declare const Normalize: (options?: NormalizeOptions) => (context: Context) => Response | void;
 export {};
 //# sourceMappingURL=normalize.d.ts.map

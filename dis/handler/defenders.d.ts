@@ -1,3 +1,3 @@
-import type { Context } from '../types.ts';
-export default function Defenders(): (context: Context) => void;
+import type { Context } from '../context.ts';
+export declare const Defenders: () => (context: Context) => void;
 //# sourceMappingURL=defenders.d.ts.map

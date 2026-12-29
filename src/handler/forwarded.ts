@@ -1,4 +1,4 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
 /**
  * Resource: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Forwarded
@@ -11,7 +11,7 @@ type Forwarded = {
     proto: Array<string>;
 };
 
-export default function Forwarded() {
+export const Forwarded = () => {
     return (context: Context) => {
         const forwarded: Forwarded = {
             by: [],

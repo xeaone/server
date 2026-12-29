@@ -1,7 +1,7 @@
 import { createReadStream, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { entryFolder } from '../node/tool.js';
-import media from '../media.js';
+import { mediaType } from '../media.js';
 const entry = entryFolder();
 const fileStat = (path) => {
     try {
@@ -50,7 +50,7 @@ const parseRange = function (range, size) {
     }
 };
 const send = async (context, path, stats) => {
-    const contentType = media(path);
+    const contentType = mediaType(path);
     // last modified header if modification timestamp is available
     if (stats.mtime)
         context.headers.set('last-modified', stats.mtime.toUTCString());
@@ -89,7 +89,7 @@ const send = async (context, path, stats) => {
     const body = createReadStream(path, { start, end });
     return context.partialContent(body);
 };
-export default function File(options) {
+export const File = (options) => {
     if (!options?.path)
         throw new Error('File - root required');
     const spa = options?.spa ?? false;
@@ -138,5 +138,5 @@ export default function File(options) {
         }
         return context.notFound();
     };
-}
+};
 //# sourceMappingURL=file.js.map

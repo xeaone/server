@@ -94,7 +94,7 @@ export const sessionData = (context) => {
         throw new Error('Session - not initialized');
     return state.data;
 };
-export default function Session(options) {
+export const Session = (options) => {
     if (!options)
         throw new Error('Session - options required');
     if (!options.secret)
@@ -131,5 +131,5 @@ export default function Session(options) {
             await options.validate(context);
         }
     };
-}
+};
 //# sourceMappingURL=session.js.map

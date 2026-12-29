@@ -6,17 +6,46 @@
  * SameSite=Strict prevents cross-site sending
  * Priority=High reduces cookie-jar pressure
  */
-export const defaultCookieOptions = {
-    path: '/',
-    secure: true,
-    httpOnly: true,
-    sameSite: 'strict',
-    priority: 'high',
+// export const defaultCookieOptions: CookiesOptions = {
+//     path: '/',
+//     secure: true,
+//     httpOnly: true,
+//     sameSite: 'strict',
+//     priority: 'high',
+// };
+//
+export const getRequestCookies = (context) => {
+    const cookieHeader = context.headers.get('cookie') ?? '';
+    return parseCookies(cookieHeader);
 };
-export const getRequestCookie = (context) => { };
-export const getResponseCookie = (context) => { };
-export const setResponseCookie = (context) => { };
-export const getCookies = (cookies) => {
+export const getResponseCookies = (context) => {
+    const cookieHeader = context.headers.get('set-cookie') ?? '';
+    return parseCookies(cookieHeader);
+};
+export const setResponseCookies = (context, cookies) => {
+    const state = context.state.get(cookiesSymbol);
+    if (!state)
+        throw new Error('Cookies - not registered');
+    const { options } = state;
+    const currentCookies = context.headers.get('set-cookie') ?? '';
+    const parsedCookies = parseCookies(currentCookies);
+    const mergedCookies = Object.assign(parsedCookies, cookies);
+    for (const name in cookies) {
+        const cookie = mergedCookies[name];
+        cookie.path = cookie.path ?? options.path;
+        cookie.domain = cookie.domain ?? options.domain;
+        cookie.secure = cookie.secure ?? options.secure;
+        cookie.maxAge = cookie.maxAge ?? options.maxAge;
+        cookie.expires = cookie.expires ?? options.expires;
+        cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
+        cookie.sameSite = cookie.sameSite ?? options.sameSite;
+        cookie.priority = cookie.priority ?? options.priority;
+        cookie.partitioned = cookie.partitioned ?? options.partitioned;
+    }
+    const newCookies = stringifyCookies(mergedCookies);
+    context.setHeader('set-cookie', newCookies);
+};
+export const parseCookies = (cookies) => {
     const parts = cookies.split(/\s*;\s*/);
     const results = {};
     let cookie = { value: '' };
@@ -65,7 +94,7 @@ export const getCookies = (cookies) => {
     }
     return results;
 };
-export const setCookies = (cookies) => {
+export const stringifyCookies = (cookies) => {
     let result = '';
     for (const name in cookies) {
         const cookie = cookies[name];
@@ -93,5 +122,16 @@ export const setCookies = (cookies) => {
             result += '; Partitioned';
     }
     return result;
+};
+export const cookiesSymbol = Symbol('cookies');
+export const Cookies = (options) => {
+    options.path = options.path ?? '/';
+    options.secure = options.secure ?? true;
+    options.httpOnly = options.httpOnly ?? true;
+    options.priority = options.priority ?? 'high';
+    options.sameSite = options.sameSite ?? 'strict';
+    return (context) => {
+        context.state.set(cookiesSymbol, { options });
+    };
 };
 //# sourceMappingURL=cookies.js.map

@@ -1,5 +1,5 @@
 import { extname } from 'node:path';
-export default (value) => {
+export const mediaType = (value) => {
     const normalized = value.trim().toLowerCase();
     const extension = extname(normalized).slice(1);
     const lookup = extension || normalized;

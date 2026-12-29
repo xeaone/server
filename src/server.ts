@@ -13,9 +13,7 @@ import { pipeline } from 'node:stream/promises';
 import { toWebRequest } from './node/tool.ts';
 import { entryFolder } from './node/tool.ts';
 
-import Handler from './handler.ts';
-import Context from './context.ts';
-// import { END } from './variables.ts';
+import { Context } from './context.ts';
 
 const entry = entryFolder();
 
@@ -27,15 +25,15 @@ interface Options {
     hostname?: string;
 }
 
-export default function Server({
+export const Server = ({
     key = '',
     cert = '',
     port = 0,
     version = 1,
     hostname = '0.0.0.0',
     ...options
-}: Options & NodeServerOptions = {}) {
-    const handles: Array<Handle> = [];
+}: Options & NodeServerOptions = {}) => {
+    const serverHandles: Array<Handle> = [];
     const secure = !!key && !!cert;
 
     if (key) {
@@ -59,7 +57,7 @@ export default function Server({
 
     const listener = async (request: Request): Promise<Response | void> => {
         const context = Context(request);
-        for (const handle of handles) {
+        for (const handle of serverHandles) {
             const result = await handle(context);
             if (result instanceof Response) return result;
         }
@@ -67,50 +65,49 @@ export default function Server({
 
     instance.on('request', async (request: NodeRequest, response: NodeResponse) => {
         try {
-            if (listener) {
-                const webRequest = toWebRequest(request);
-                const webResponse = await listener(webRequest);
-                if (webResponse) {
-                    response.statusCode = webResponse.status;
+            const webRequest = toWebRequest(request);
+            const webResponse = await listener(webRequest);
 
-                    if (webResponse.statusText) {
-                        response.statusMessage = webResponse.statusText;
+            if (webResponse) {
+                response.statusCode = webResponse.status;
+
+                if (webResponse.statusText) {
+                    response.statusMessage = webResponse.statusText;
+                }
+
+                webResponse.headers.forEach((value, key) => {
+                    if (key.toLowerCase() !== 'set-cookie') {
+                        response.setHeader(key, value);
                     }
+                });
 
-                    webResponse.headers.forEach((value, key) => {
-                        if (key.toLowerCase() !== 'set-cookie') {
-                            response.setHeader(key, value);
+                const cookies = webResponse.headers.getSetCookie();
+                if (cookies.length > 0) {
+                    response.setHeader('Set-Cookie', cookies);
+                }
+
+                if (webResponse.body) {
+                    const nodeStream = Readable.fromWeb(webResponse.body as WebReadableStream);
+                    try {
+                        await pipeline(nodeStream, response);
+                    } catch (error) {
+                        const code = (error as any)?.code ?? '';
+                        if (code !== 'ERR_STREAM_PREMATURE_CLOSE' && code !== 'ECONNRESET') {
+                            throw error;
                         }
-                    });
-
-                    const cookies = webResponse.headers.getSetCookie();
-                    if (cookies.length > 0) {
-                        response.setHeader('Set-Cookie', cookies);
                     }
-
-                    if (webResponse.body) {
-                        const nodeStream = Readable.fromWeb(webResponse.body as WebReadableStream);
-                        try {
-                            await pipeline(nodeStream, response);
-                        } catch (error) {
-                            const code = (error as any)?.code ?? '';
-                            if (code !== 'ERR_STREAM_PREMATURE_CLOSE' && code !== 'ECONNRESET') {
-                                throw error;
-                            }
-                        }
-                    } else {
-                        response.end();
-                    }
+                } else {
+                    response.end();
+                }
+            } else {
+                if (!response.headersSent && !response.writableEnded) {
+                    response.statusCode = 404;
+                    response.setHeader('content-type', 'application/json');
+                    response.end(`{ "message": "Not Found" }`);
+                } else if (!response.writableEnded) {
+                    response.end();
                 }
             }
-
-            // if (!response.headersSent && !response.writableEnded) {
-            //     response.statusCode = 404;
-            //     response.setHeader('content-type', 'application/json');
-            //     response.end(`{ "message": "Not Found" }`);
-            // } else if (!response.writableEnded) {
-            //     response.end();
-            // }
         } catch (e) {
             const error = e instanceof Error ? e : new Error(String(e));
             const code = 'code' in error && typeof error.code === 'number' ? error.code : 500;
@@ -143,13 +140,31 @@ export default function Server({
         });
 
     const use = (handle: Handle) => {
-        handles.push(handle);
+        serverHandles.push(handle);
         return self;
     };
 
-    const add = (methods: string | string[], paths: string | string[], ...rest: Array<Handle>) => {
-        const handle = Handler.apply(undefined, [methods, paths, ...rest]);
-        handles.push(handle);
+    const add = (methods: string | string[], paths: string | string[], ...handles: Array<Handle>) => {
+        methods = typeof methods === 'string' ? [methods] : methods;
+        paths = typeof paths === 'string' ? [paths] : paths;
+
+        const methodPatterns = methods.map((method) => method.toUpperCase());
+        const pathPatterns = paths.map((path) => new URLPattern({ pathname: path }, { ignoreCase: true }));
+
+        const handle: Handle = async (context: ReturnType<typeof Context>) => {
+            if (
+                (methodPatterns.includes('ANY') || methodPatterns.includes(context.method)) &&
+                pathPatterns.some((pattern) => pattern.test(context.url))
+            ) {
+                for (const handle of handles) {
+                    const result = await handle(context);
+                    if (result instanceof Response) return result;
+                }
+            }
+        };
+
+        serverHandles.push(handle);
+
         return self;
     };
 
@@ -161,4 +176,4 @@ export default function Server({
     };
 
     return self;
-}
+};

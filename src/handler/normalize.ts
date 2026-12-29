@@ -1,4 +1,4 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
 /**
  * ## Normalize URL
@@ -13,7 +13,7 @@ interface NormalizeOptions {
     https?: boolean;
 }
 
-export default function Normalize(options?: NormalizeOptions) {
+export const Normalize = (options?: NormalizeOptions) => {
     const www = options?.www ?? false;
     const https = options?.https ?? false;
 

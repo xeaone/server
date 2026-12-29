@@ -1,4 +1,4 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
 /**
  * @link https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control
@@ -13,7 +13,7 @@ interface CacheOptions {
     mustRevalidate?: boolean;
 }
 
-export default function Cache(options: CacheOptions = {}) {
+export const Cache =(options: CacheOptions = {}) => {
     options = {
         maxAge: 0,
         public: false,

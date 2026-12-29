@@ -1,4 +1,4 @@
-import type { Context } from '../types.ts';
+import type { Context } from '../context.ts';
 
 /*
 https://infosec.mozilla.org/guidelines/web_security
@@ -28,7 +28,7 @@ type CrossOriginResourcePolicy = '' | 'same-site' | 'same-origin' | 'cross-origi
 type CrossOriginEmbedderPolicy = '' | 'unsafe-none' | 'require-corp' | 'credentialless';
 type CrossOriginOpenerPolicy = '' | 'unsafe-none' | 'same-origin-allow-popups' | 'same-origin';
 
-export default function Defenders() {
+export const Defenders = () => {
     const settings = {
         contentSecurityPolicyDefaultSrc: `'self'`,
         contentSecurityPolicyBaseUri: '',

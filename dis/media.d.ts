@@ -1,5 +1,4 @@
-export default _default;
-declare function _default(value: string): string;
+export declare const mediaType: (value: string) => string;
 export declare const Media: {
     readonly htm: 'text/html';
     readonly html: 'text/html';

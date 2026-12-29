@@ -1,4 +1,4 @@
-export default function Defenders() {
+export const Defenders = () => {
     const settings = {
         contentSecurityPolicyDefaultSrc: `'self'`,
         contentSecurityPolicyBaseUri: '',
@@ -135,5 +135,5 @@ export default function Defenders() {
         if (settings.xXssProtection)
             context.headers.set('x-xss-protection', settings.xXssProtection);
     };
-}
+};
 //# sourceMappingURL=defenders.js.map

@@ -1,4 +1,4 @@
-export default function Forwarded() {
+export const Forwarded = () => {
     return (context) => {
         const forwarded = {
             by: [],
@@ -21,5 +21,5 @@ export default function Forwarded() {
         }
         // return forwarded;
     };
-}
+};
 //# sourceMappingURL=forwarded.js.map

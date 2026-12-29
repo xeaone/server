@@ -1,4 +1,4 @@
-export default function Cors({ maxAge, exposeHeaders, allowOrigin, allowHeaders, allowMethods, allowCredentials, } = {}) {
+export const Cors = ({ maxAge, exposeHeaders, allowOrigin, allowHeaders, allowMethods, allowCredentials, } = {}) => {
     maxAge = maxAge || '';
     exposeHeaders = exposeHeaders || '';
     allowOrigin = allowOrigin || '';
@@ -19,5 +19,5 @@ export default function Cors({ maxAge, exposeHeaders, allowOrigin, allowHeaders,
             return context.noContent();
         }
     };
-}
+};
 //# sourceMappingURL=cors.js.map

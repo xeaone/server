@@ -3,12 +3,14 @@ import type { Body, Head, State } from './types.ts';
 // import { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { Readable } from 'node:stream';
 
-import media from './media.ts';
-import message from './message.ts';
+import { mediaType } from './media.ts';
+import { statusMessage } from './status.ts';
 
 const { freeze } = Object;
 
-export default (
+export type Context = ReturnType<typeof Context>;
+
+export const Context = (
     request: Request,
     status = 200,
     method = request.method,
@@ -73,8 +75,8 @@ export default (
 
         setBody(data: Body) {
             if (data === null || data === undefined) {
-                headers.set('content-type', media('json'));
-                body = `{ "message": "${message(status)}" }`;
+                headers.set('content-type', mediaType('json'));
+                body = `{ "message": "${statusMessage(status)}" }`;
             } else if (data instanceof Blob) {
                 headers.set('content-type', data.type);
                 body = data.stream();
@@ -83,7 +85,7 @@ export default (
             } else if (typeof data === 'number' || typeof data === 'string' || typeof data === 'boolean') {
                 body = data.toString();
             } else if (typeof data === 'object') {
-                headers.set('content-type', media('json'));
+                headers.set('content-type', mediaType('json'));
                 body = JSON.stringify(data);
             } else {
                 throw new Error('Context.setBody - invalid type');
