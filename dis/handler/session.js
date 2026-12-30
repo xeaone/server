@@ -40,6 +40,11 @@ const extract = (options, cookie) => {
     }
 };
 export const sessionSymbol = Symbol('session');
+/**
+ * Creates a signed cookie session
+ * @param context
+ * @param data
+ */
 export const sessionCreate = (context, data) => {
     const state = context.state.get(sessionSymbol);
     if (!state)
@@ -71,6 +76,10 @@ export const sessionCreate = (context, data) => {
         throw new Error('Session - cookie size invalid');
     context.headers.set('set-cookie', cookie);
 };
+/**
+ * Remove the session cookie
+ * @param context
+ */
 export const sessionRemove = (context) => {
     const state = context.state.get(sessionSymbol);
     if (!state)

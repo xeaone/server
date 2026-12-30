@@ -1,4 +1,5 @@
 import type { Context } from '../context.ts';
+import { ContentTooLarge } from '../status.ts';
 
 type PayloadParse = 'auto' | 'json' | 'text' | 'blob' | 'bytes' | 'urlencoded';
 
@@ -100,7 +101,7 @@ export const Payload = (options: PayloadOptions = {}) => {
         for await (const chunk of context.request.body) {
             size += chunk.length;
             if (size > limit) {
-                return context.contentTooLarge();
+                return context.end(ContentTooLarge);
             }
             chunks.push(chunk);
         }

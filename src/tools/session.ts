@@ -2,6 +2,7 @@ import type { Handle } from '../types.ts';
 import type { Context } from '../context.ts';
 
 import crypto from 'node:crypto';
+import { Unauthorized } from '../status.ts';
 
 const second = 1000;
 const minute = second * 60;
@@ -25,8 +26,7 @@ interface SessionOptions {
     partitioned?: boolean;
     sameSite?: 'Strict' | 'Lax' | 'None';
 
-    validate?: Handle;
-    forbidden?: Handle;
+    authorized?: Handle;
     unauthorized?: Handle;
 }
 
@@ -79,6 +79,11 @@ const extract = (options: SessionOptions, cookie: string): SessionData | null =>
 
 export const sessionSymbol = Symbol('session');
 
+/**
+ * Creates a signed cookie session
+ * @param context
+ * @param data
+ */
 export const sessionCreate = (context: Context, data: SessionData) => {
     const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
@@ -110,6 +115,10 @@ export const sessionCreate = (context: Context, data: SessionData) => {
     context.headers.set('set-cookie', cookie);
 };
 
+/**
+ * Remove the session cookie
+ * @param context
+ */
 export const sessionRemove = (context: Context) => {
     const state = context.state.get(sessionSymbol) as undefined | SessionState;
     if (!state) throw new Error('Session - not initialized');
@@ -148,12 +157,7 @@ export const Session = (options: SessionOptions) => {
     options.sameSite = options.sameSite ?? 'Strict';
     options.partitioned = options.partitioned ?? false;
 
-    const forbidden = options.forbidden ?? ((context: Context) => context.forbidden(null));
-    const unauthorized = options.unauthorized ?? ((context: Context) => context.unauthorized(null));
-
-    // if (typeof forbidden !== 'function') throw new Error('Session - forbidden required');
-    // if (typeof unauthorized !== 'function') throw new Error('Session - unauthorized required');
-    // if (!validate || typeof validate !== 'function') throw new Error('Session - validate required');
+    const unauthorized = options.unauthorized ?? ((context: Context) => context.end(Unauthorized, null));
 
     /** get cookie value by name */
     const pattern = new RegExp(`(^|; )(${options.name}=(.*?))(;|$)`);
@@ -174,8 +178,8 @@ export const Session = (options: SessionOptions) => {
 
         context.state.set(sessionSymbol, { options, data: extraced });
 
-        if (options.validate) {
-            await options.validate(context);
+        if (options.authorized) {
+            return options.authorized(context);
         }
     };
 };

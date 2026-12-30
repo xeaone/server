@@ -1,32 +1,37 @@
-export const getRequestCookies = (context) => {
-    const cookieHeader = context.headers.get('cookie') ?? '';
-    return parseCookies(cookieHeader);
+/**
+ * Gets the request cookie value
+ */
+export const getCookie = (context, name) => {
+    const cookieHeader = context.request.headers.get('cookie') ?? '';
+    const parsedCookies = parseCookies(cookieHeader);
+    return parsedCookies[name]?.value ?? '';
 };
-export const getResponseCookies = (context) => {
-    const cookieHeader = context.headers.get('set-cookie') ?? '';
-    return parseCookies(cookieHeader);
-};
-export const setResponseCookies = (context, cookies) => {
+/**
+ * Adds a new or overwrites a previous response cookie.
+ */
+export const setCookie = (context, name, value, options = {}) => {
     const state = context.state.get(cookiesSymbol);
     if (!state)
         throw new Error('Cookies - not registered');
-    const { options } = state;
+    // const { options } = state;
     const currentCookies = context.headers.get('set-cookie') ?? '';
     const parsedCookies = parseCookies(currentCookies);
-    const mergedCookies = Object.assign(parsedCookies, cookies);
-    for (const name in cookies) {
-        const cookie = mergedCookies[name];
-        cookie.path = cookie.path ?? options.path;
-        cookie.domain = cookie.domain ?? options.domain;
-        cookie.secure = cookie.secure ?? options.secure;
-        cookie.maxAge = cookie.maxAge ?? options.maxAge;
-        cookie.expires = cookie.expires ?? options.expires;
-        cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
-        cookie.sameSite = cookie.sameSite ?? options.sameSite;
-        cookie.priority = cookie.priority ?? options.priority;
-        cookie.partitioned = cookie.partitioned ?? options.partitioned;
-    }
-    const newCookies = stringifyCookies(mergedCookies);
+    // const mergedCookies = Object.assign(parsedCookies, cookies);
+    // for (const name in cookies) {
+    // const cookie = mergedCookies[name];
+    // cookie.path = cookie.path ?? options.path;
+    // cookie.domain = cookie.domain ?? options.domain;
+    // cookie.secure = cookie.secure ?? options.secure;
+    // cookie.maxAge = cookie.maxAge ?? options.maxAge;
+    // cookie.expires = cookie.expires ?? options.expires;
+    // cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
+    // cookie.sameSite = cookie.sameSite ?? options.sameSite;
+    // cookie.priority = cookie.priority ?? options.priority;
+    // cookie.partitioned = cookie.partitioned ?? options.partitioned;
+    // }
+    parsedCookies[name] = { ...state.options, ...options, value };
+    const newCookies = stringifyCookies(parsedCookies);
+    // const newCookies = stringifyCookies(mergedCookies);
     context.setHeader('set-cookie', newCookies);
 };
 export const parseCookies = (cookies) => {
@@ -115,7 +120,7 @@ export const cookiesSymbol = Symbol('cookies');
  * SameSite=Strict prevents cross-site sending
  * Priority=High reduces cookie-jar pressure
  */
-export const Cookies = (options) => {
+export const Cookies = (options = {}) => {
     options.path = options.path ?? '/';
     options.secure = options.secure ?? true;
     options.httpOnly = options.httpOnly ?? true;

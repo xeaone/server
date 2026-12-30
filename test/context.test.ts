@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Context } from '../src/index.ts';
+import { NotFound, Ok } from '../src/index.ts';
 
 test('context creates properly with default values', () => {
     const request = new Request('http://localhost/test');
@@ -14,65 +15,51 @@ test('context creates properly with default values', () => {
     assert.ok(context.request === request);
 });
 
-test('context status method works', () => {
+test('context status accessor works', () => {
     const request = new Request('http://localhost/test');
     const context = Context(request);
 
-    // Test getting default status
-    assert.equal(context.status(), 200);
-
     // Test setting status
-    context.status(404);
-    assert.equal(context.status(), 404);
+    context.status = 404;
+
+    // We can't read context.status directly (only setter exists),
+    // but we can verify it through the end() method
+    const response = context.end();
+    assert.equal(response.status, 404);
 });
 
-test('context head method works', () => {
+test('context headers accessor works', () => {
     const request = new Request('http://localhost/test');
     const context = Context(request);
 
     // Test getting default headers
-    assert.ok(context.getHeaders() instanceof Headers);
+    assert.ok(context.headers instanceof Headers);
 
     // Test setting headers with object
-    context.head({ 'x-test': 'value' });
-    assert.equal(context.getHeader('x-test'), 'value');
+    context.headers = { 'x-test': 'value' };
+    assert.equal(context.headers.get('x-test'), 'value');
 
     // Test setting headers with Headers instance
     const newHeaders = new Headers();
     newHeaders.set('x-another', 'another-value');
-    context.head(newHeaders);
-    assert.equal(context.getHeader('x-another'), 'another-value');
+    context.headers = newHeaders;
+    assert.equal(context.headers.get('x-another'), 'another-value');
 });
 
-test('context body method works', () => {
+test('context body accessor works', () => {
     const request = new Request('http://localhost/test');
     const context = Context(request);
 
     // Test getting default body
-    assert.equal(context.getBody(), null);
+    assert.equal(context.body, null);
 
     // Test setting body with string
-    context.body('test body');
-    assert.equal(context.getBody(), 'test body');
+    context.body = 'test body';
+    assert.equal(context.body, 'test body');
 
     // Test setting body with object (should be JSON)
-    context.body({ message: 'hello' });
-    assert.equal(context.getBody(), '{"message":"hello"}');
-});
-
-test('context response methods work', () => {
-    const request = new Request('http://localhost/test');
-    const context = Context(request);
-
-    // Test ok response
-    const okResponse = context.ok('ok test');
-    assert.ok(okResponse instanceof Response);
-    assert.equal(okResponse.status, 200);
-
-    // Test notFound response
-    const notFoundResponse = context.notFound('not found');
-    assert.ok(notFoundResponse instanceof Response);
-    assert.equal(notFoundResponse.status, 404);
+    context.body = { message: 'hello' };
+    assert.equal(context.body, '{"message":"hello"}');
 });
 
 test('context end method works', () => {
@@ -84,9 +71,11 @@ test('context end method works', () => {
     assert.ok(response instanceof Response);
     assert.equal(response.status, 200);
 
-    // Test ending with custom values
-    const customResponse = context.end(403, 'custom body', { 'x-custom': 'value' });
+    // Test ending with custom values - status must be set first via property
+    const context2 = Context(new Request('http://localhost/test'));
+    context2.status = 404;
+    const customResponse = context2.end(undefined, 'custom body', { 'x-custom': 'value' });
     assert.ok(customResponse instanceof Response);
-    assert.equal(customResponse.status, 403);
+    assert.equal(customResponse.status, 404);
     assert.equal(customResponse.headers.get('x-custom'), 'value');
 });

@@ -7,6 +7,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { entryFolder } from '../node/tool.ts';
 
 import { mediaType } from '../media.ts';
+import { Forbidden, NotFound, NotModified, Ok, PartialContent, RangeNotSatisfiable } from '../status.ts';
 
 const entry = entryFolder();
 
@@ -70,7 +71,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
     // return 304 Not Modified if the resource has not changed
     const modifiedHeader = context.request.headers.get('if-modified-since');
     if (modifiedHeader && stats.mtime.toUTCString() === modifiedHeader) {
-        return context.notModified();
+        return context.end(NotModified);
     }
 
     // date header if access timestamp is available
@@ -88,8 +89,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
     const range = parseRange(context.request.headers.get('range') ?? undefined, stats.size);
     if (!range) {
         const stream = createReadStream(path);
-        context.head({ 'content-length': `${stats.size}` });
-        return context.ok(stream);
+        return context.end(Ok, stream, { 'content-length': `${stats.size}` });
     }
 
     // clamps the range header value
@@ -98,8 +98,8 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
 
     // return 416 Range Not Satisfiable
     if (stats.size <= start) {
-        context.head({ 'content-range': `bytes */${stats.size}` });
-        return context.rangeNotSatisfiable();
+        context.headers.set('content-range', `bytes */${stats.size}`);
+        return context.end(RangeNotSatisfiable);
     }
 
     context.headers.set('accept-ranges', 'bytes');
@@ -107,7 +107,7 @@ const send = async (context: Context, path: string, stats: Stats): Promise<Respo
     context.headers.set('content-length', `${end - start + 1}`);
 
     const body = createReadStream(path, { start, end });
-    return context.partialContent(body);
+    return context.end(PartialContent, body);
 };
 
 export const File = (options?: FileOptions) => {
@@ -142,7 +142,7 @@ export const File = (options?: FileOptions) => {
         // Security: prevent path traversal attacks
         path = resolve(path);
         if (!path.startsWith(root)) {
-            return context.forbidden('Path traversal');
+            return context.end(Forbidden);
         }
 
         // add index.html if there is no extension
@@ -158,7 +158,7 @@ export const File = (options?: FileOptions) => {
 
         // if there is an extension and it is not an index.html return not found
         if (!path.endsWith('index.html') && path.includes('.')) {
-            return context.notFound();
+            return context.end(NotFound);
         }
 
         if (spa) {
@@ -169,6 +169,6 @@ export const File = (options?: FileOptions) => {
             }
         }
 
-        return context.notFound();
+        return context.end(NotFound);
     };
-}
+};

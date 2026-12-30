@@ -1,8 +1,16 @@
 import { randomBytes } from 'node:crypto';
 
-import { File, Normalize, Payload, Server, Session } from '../src/index.ts';
-import { payloadData } from '../src/handler/payload.ts';
-import { sessionCreate, sessionRemove } from '../src/handler/session.ts';
+import {
+    File,
+    Normalize,
+    Ok,
+    Server,
+    Payload,
+    Session,
+    payloadData,
+    sessionCreate,
+    sessionRemove,
+} from '../src/index.ts';
 
 const users: Map<string, { id: string }> = new Map();
 
@@ -36,25 +44,25 @@ server.use(session);
 
 server.add('POST', '/sign-up', async (context) => {
     const { username, password } = await payloadData(context);
-    if (!username) return context.badRequest('username required');
-    if (!password) return context.badRequest('password required');
+    if (!username) return context.end(400, 'username required');
+    if (!password) return context.end(400, 'password required');
     const id = crypto.randomUUID();
     users.set(`${username}${password}`, { id });
-    return context.ok('signed up');
+    return context.end(Ok, 'signed up');
 });
 
 server.add('POST', '/sign-out', (context) => {
     sessionRemove(context);
-    return context.ok('signed out');
+    return context.end(Ok, 'signed out');
 });
 
 server.add('POST', '/sign-in', async (context) => {
     const { username, password } = await payloadData(context);
     const user = users.get(`${username}${password}`);
-    if (!user) return context.forbidden('credentials not valid');
+    if (!user) return context.end(403, 'credentials not valid');
     const data = { id: user.id };
     sessionCreate(context, data);
-    return context.ok('signed in');
+    return context.end(Ok, 'signed in');
 });
 
 server.add('GET', '/error', () => {

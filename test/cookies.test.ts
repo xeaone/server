@@ -5,12 +5,11 @@ import { Context } from '../src/context.ts';
 import {
     Cookies,
     cookiesSymbol,
-    getRequestCookies,
-    getResponseCookies,
+    getCookie,
     parseCookies,
-    setResponseCookies,
+    setCookie,
     stringifyCookies,
-} from '../src/handler/cookies.ts';
+} from '../src/tools/cookies.ts';
 
 test('parseCookies parses simple name=value pairs', () => {
     const cookies = parseCookies('theme=dark; session=foobar');
@@ -100,68 +99,72 @@ test('stringifyCookies round-trips through parseCookies', () => {
     assert.deepStrictEqual(parseCookies(stringifyCookies(cookies)), cookies);
 });
 
-test('setResponseCookies throws when the cookies middleware is not registered', () => {
+test('getCookie reads values from the request cookie header', () => {
+    const request = new Request('http://localhost/', { headers: { cookie: 'theme=dark; session=foobar' } });
+    const context = Context(request);
+
+    assert.equal(getCookie(context, 'theme'), 'dark');
+    assert.equal(getCookie(context, 'session'), 'foobar');
+});
+
+test('getCookie returns an empty string for missing cookies', () => {
     const context = Context(new Request('http://localhost/'));
-    assert.throws(() => setResponseCookies(context, { a: { value: '1' } }), /not registered/);
+    assert.equal(getCookie(context, 'missing'), '');
+});
+
+test('setCookie throws when the cookies middleware is not registered', () => {
+    const context = Context(new Request('http://localhost/'));
+    assert.throws(() => setCookie(context, 'a', '1'), /not registered/);
 });
 
 test('Cookies middleware registers cookie state on the context', () => {
     const context = Context(new Request('http://localhost/'));
-    const middleware = Cookies({ maxAge: 60, secure: false });
-    middleware(context);
+    Cookies({ maxAge: 60 })(context);
     assert.ok(context.state.get(cookiesSymbol));
 });
 
-test('setResponseCookies applies middleware defaults to cookies', () => {
+test('setCookie applies middleware defaults to new cookies', () => {
     const context = Context(new Request('http://localhost/'));
     Cookies({ secure: false, httpOnly: false, sameSite: 'lax', priority: 'low', maxAge: 120 })(context);
 
-    setResponseCookies(context, { theme: { value: 'dark' } });
+    setCookie(context, 'theme', 'dark');
 
-    const cookies = getResponseCookies(context);
-    assert.equal(cookies.theme.value, 'dark');
-    assert.equal(cookies.theme.maxAge, 120);
-    assert.equal(cookies.theme.sameSite, 'lax');
-    assert.equal(cookies.theme.priority, 'low');
+    const header = context.headers.get('set-cookie') ?? '';
+    assert.ok(header.includes('theme=dark'));
+    assert.ok(header.includes('Max-Age=120'));
+    assert.ok(header.includes('SameSite=Lax'));
+    assert.ok(header.includes('Priority=Low'));
+    assert.ok(header.includes('Path=/'));
+    assert.ok(!header.includes('Secure'));
+    assert.ok(!header.includes('HttpOnly'));
 });
 
-test('setResponseCookies lets per-cookie options override middleware defaults', () => {
-    const context = Context(new Request('http://localhost/'));
-    Cookies({ secure: false, maxAge: 60 })(context);
-
-    setResponseCookies(context, {
-        a: { value: '1' },
-        b: { value: '2', maxAge: 999, secure: true },
-    });
-
-    const cookies = getResponseCookies(context);
-    assert.equal(cookies.a.maxAge, 60);
-    assert.equal(cookies.b.maxAge, 999);
-    assert.equal(cookies.b.secure, true);
-});
-
-test('setResponseCookies merges with previously set cookies', () => {
+test('setCookie lets per-cookie options override middleware defaults', () => {
     const context = Context(new Request('http://localhost/'));
     Cookies({ maxAge: 60 })(context);
 
-    setResponseCookies(context, { a: { value: '1' } });
-    setResponseCookies(context, { b: { value: '2' } });
+    setCookie(context, 'a', '1');
+    setCookie(context, 'b', '2', { maxAge: 999, secure: false, httpOnly: false });
 
-    const cookies = getResponseCookies(context);
-    assert.equal(cookies.a.value, '1');
-    assert.equal(cookies.b.value, '2');
+    const header = context.headers.get('set-cookie') ?? '';
+    assert.ok(header.includes('a=1'));
+    assert.ok(header.includes('b=2'));
+
+    const [, bPart] = header.split('a=1; ');
+    const bCookies = parseCookies(bPart);
+    assert.equal(bCookies.b.maxAge, 999);
+    assert.equal(bCookies.b.secure, undefined);
+    assert.equal(bCookies.b.httpOnly, undefined);
 });
 
-test('getRequestCookies reads the request cookie header', () => {
+test('setCookie overwrites a previous cookie with the same name', () => {
     const context = Context(new Request('http://localhost/'));
-    context.setHeader('cookie', 'theme=dark; session=foobar');
+    Cookies()(context);
 
-    const cookies = getRequestCookies(context);
-    assert.equal(cookies.theme.value, 'dark');
-    assert.equal(cookies.session.value, 'foobar');
-});
+    setCookie(context, 'session', 'first');
+    setCookie(context, 'session', 'second');
 
-test('getRequestCookies returns an empty object without a cookie header', () => {
-    const context = Context(new Request('http://localhost/'));
-    assert.deepStrictEqual(getRequestCookies(context), {});
+    const header = context.headers.get('set-cookie') ?? '';
+    assert.equal(header.includes('session=first'), false);
+    assert.equal(header.includes('session=second'), true);
 });

@@ -14,7 +14,8 @@ test('server handles basic GET request', async () => {
     const server = Server({ port });
 
     server.add('GET', '/', (context) => {
-        return context.ok('Hello World');
+        context.body = 'Hello World';
+        return context.end();
     });
 
     await server.start();
@@ -34,11 +35,11 @@ test('server handles multiple routes', async () => {
     const server = Server({ port });
 
     server.add('GET', '/users', (context) => {
-        return context.ok({ message: 'All users' });
+        return context.end(200, { message: 'All users' });
     });
 
     server.add('GET', '/users/:id', (context) => {
-        return context.ok({ id: context.url.pathname.split('/').pop() });
+        return context.end(200, { id: context.url.pathname.split('/').pop() });
     });
 
     await server.start();
@@ -64,15 +65,18 @@ test('server handles different HTTP methods', async () => {
     const server = Server({ port });
 
     server.add('GET', '/test', (context) => {
-        return context.ok('GET response');
+        context.body = 'GET response';
+        return context.end();
     });
 
     server.add('POST', '/test', (context) => {
-        return context.ok('POST response');
+        context.body = 'POST response';
+        return context.end();
     });
 
     server.add('PUT', '/test', (context) => {
-        return context.ok('PUT response');
+        context.body = 'PUT response';
+        return context.end();
     });
 
     await server.start();
@@ -105,26 +109,23 @@ test('server handles context methods correctly', async () => {
     const server = Server({ port });
 
     server.add('GET', '/context-test', (context) => {
-        // Test status method
-        context.status(201);
-        assert.equal(context.status(), 201);
+        // Test status setter
+        context.status = 201;
 
-        // Test head method
-        context.head({ 'x-test': 'value' });
-        assert.equal(context.getHeader('x-test'), 'value');
+        // Test headers setter
+        context.headers = { 'x-test': 'value' };
 
-        // Test body method
-        context.body('test body');
-        assert.equal(context.getBody(), 'test body');
+        // Test body setter
+        context.body = 'test body';
 
-        return context.ok();
+        return context.end();
     });
 
     await server.start();
 
     try {
         const response = await fetch(`http://127.0.0.1:${port}/context-test`);
-        assert.equal(response.status, 200);
+        assert.equal(response.status, 201);
     } finally {
         await server.stop();
     }
@@ -134,7 +135,9 @@ test('server handles error responses', async () => {
     const server = Server({ port });
 
     server.add('GET', '/error', (context) => {
-        return context.notFound('Not found');
+        context.status = 404;
+        context.body = null;
+        return context.end();
     });
 
     await server.start();
@@ -143,7 +146,7 @@ test('server handles error responses', async () => {
         const response = await fetch(`http://127.0.0.1:${port}/error`);
         assert.equal(response.status, 404);
         const text = await response.text();
-        assert.ok(text.includes('Not found'));
+        assert.ok(text.includes('Not Found'));
     } finally {
         await server.stop();
     }
@@ -153,11 +156,12 @@ test('server handles headers correctly', async () => {
     const server = Server({ port });
 
     server.add('GET', '/headers', (context) => {
-        context.head({
+        context.headers = {
             'content-type': 'application/json',
             'x-custom-header': 'custom-value',
-        });
-        return context.ok({ message: 'headers test' });
+        };
+        context.body = { message: 'headers test' };
+        return context.end();
     });
 
     await server.start();
@@ -180,11 +184,12 @@ test('handler can be used with middleware pattern', async () => {
 
     // Middleware that adds a header
     server.use((context) => {
-        context.head({ 'x-middleware': 'added' });
+        context.headers = { ...context.headers, 'x-middleware': 'added' } as any;
     });
 
     server.add('GET', '/middleware', (context) => {
-        return context.ok('middleware test');
+        context.body = 'middleware test';
+        return context.end();
     });
 
     await server.start();

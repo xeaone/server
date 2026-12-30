@@ -12,7 +12,7 @@ interface CookiesOptions {
     sameSite?: 'lax' | 'strict' | 'none';
 }
 
-interface CookieItem {
+interface Cookie {
     value: string;
     path?: string;
     expires?: Date;
@@ -25,57 +25,62 @@ interface CookieItem {
     sameSite?: 'lax' | 'strict' | 'none';
 }
 
-interface CookieItems {
-    [key: string]: CookieItem;
+interface Cookies {
+    [key: string]: Cookie;
 }
 
 interface CookiesState {
     options: CookiesOptions;
 }
 
-export const getRequestCookies = (context: Context) => {
-    const cookieHeader = context.headers.get('cookie') ?? '';
-    return parseCookies(cookieHeader);
+/**
+ * Gets the request cookie value
+ */
+export const getCookie = (context: Context, name: string): string => {
+    const cookieHeader = context.request.headers.get('cookie') ?? '';
+    const parsedCookies = parseCookies(cookieHeader);
+    return parsedCookies[name]?.value ?? '';
 };
 
-export const getResponseCookies = (context: Context) => {
-    const cookieHeader = context.headers.get('set-cookie') ?? '';
-    return parseCookies(cookieHeader);
-};
-
-export const setResponseCookies = (context: Context, cookies: CookieItems) => {
+/**
+ * Adds a new or overwrites a previous response cookie.
+ */
+export const setCookie = (context: Context, name: string, value: string, options: CookiesOptions = {}) => {
     const state = context.state.get(cookiesSymbol) as CookiesState | undefined;
     if (!state) throw new Error('Cookies - not registered');
 
-    const { options } = state;
+    // const { options } = state;
 
     const currentCookies = context.headers.get('set-cookie') ?? '';
     const parsedCookies = parseCookies(currentCookies);
-    const mergedCookies = Object.assign(parsedCookies, cookies);
+    // const mergedCookies = Object.assign(parsedCookies, cookies);
 
-    for (const name in cookies) {
-        const cookie = mergedCookies[name];
-        cookie.path = cookie.path ?? options.path;
-        cookie.domain = cookie.domain ?? options.domain;
-        cookie.secure = cookie.secure ?? options.secure;
-        cookie.maxAge = cookie.maxAge ?? options.maxAge;
-        cookie.expires = cookie.expires ?? options.expires;
-        cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
-        cookie.sameSite = cookie.sameSite ?? options.sameSite;
-        cookie.priority = cookie.priority ?? options.priority;
-        cookie.partitioned = cookie.partitioned ?? options.partitioned;
-    }
+    // for (const name in cookies) {
+    // const cookie = mergedCookies[name];
+    // cookie.path = cookie.path ?? options.path;
+    // cookie.domain = cookie.domain ?? options.domain;
+    // cookie.secure = cookie.secure ?? options.secure;
+    // cookie.maxAge = cookie.maxAge ?? options.maxAge;
+    // cookie.expires = cookie.expires ?? options.expires;
+    // cookie.httpOnly = cookie.httpOnly ?? options.httpOnly;
+    // cookie.sameSite = cookie.sameSite ?? options.sameSite;
+    // cookie.priority = cookie.priority ?? options.priority;
+    // cookie.partitioned = cookie.partitioned ?? options.partitioned;
+    // }
 
-    const newCookies = stringifyCookies(mergedCookies);
-    context.setHeader('set-cookie', newCookies);
+    parsedCookies[name] = { ...state.options, ...options, value };
+
+    const newCookies = stringifyCookies(parsedCookies);
+    // const newCookies = stringifyCookies(mergedCookies);
+    context.headers.set('set-cookie', newCookies);
 };
 
-export const parseCookies = (cookies: string): CookieItems => {
+export const parseCookies = (cookies: string): Cookies => {
     const parts = cookies.split(/\s*;\s*/);
 
-    const results: CookieItems = {};
+    const results: Cookies = {};
 
-    let cookie: CookieItem = { value: '' };
+    let cookie: Cookie = { value: '' };
     for (const part of parts) {
         if (!part) continue;
         const [name, value] = part.split(/\s*=\s*/);
@@ -114,7 +119,7 @@ export const parseCookies = (cookies: string): CookieItems => {
     return results;
 };
 
-export const stringifyCookies = (cookies: CookieItems): string => {
+export const stringifyCookies = (cookies: Cookies): string => {
     let result = '';
 
     for (const name in cookies) {
@@ -152,7 +157,7 @@ export const cookiesSymbol = Symbol('cookies');
  * SameSite=Strict prevents cross-site sending
  * Priority=High reduces cookie-jar pressure
  */
-export const Cookies = (options: CookiesOptions) => {
+export const Cookies = (options: CookiesOptions = {}) => {
     options.path = options.path ?? '/';
     options.secure = options.secure ?? true;
     options.httpOnly = options.httpOnly ?? true;

@@ -1,0 +1,23 @@
+export const Cors = ({ maxAge, exposeHeaders, allowOrigin, allowHeaders, allowMethods, allowCredentials, } = {}) => {
+    maxAge = maxAge || '';
+    exposeHeaders = exposeHeaders || '';
+    allowOrigin = allowOrigin || '';
+    allowHeaders = allowHeaders || '';
+    allowMethods = allowMethods || '';
+    allowCredentials = allowCredentials || '';
+    return (context) => {
+        allowOrigin = allowOrigin || context.url.origin;
+        if (exposeHeaders)
+            context.headers.set('access-control-expose-headers', exposeHeaders);
+        if (allowCredentials)
+            context.headers.set('access-control-allow-credentials', allowCredentials);
+        context.headers.set('access-control-max-age', maxAge);
+        context.headers.set('access-control-allow-origin', allowOrigin);
+        context.headers.set('access-control-allow-methods', allowMethods);
+        context.headers.set('access-control-allow-headers', allowHeaders);
+        if (context.method === 'OPTIONS') {
+            return context.end(204);
+        }
+    };
+};
+//# sourceMappingURL=cors.js.map

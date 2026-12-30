@@ -34,7 +34,7 @@ export const Cors = ({
         context.headers.set('access-control-allow-headers', allowHeaders);
 
         if (context.method === 'OPTIONS') {
-            return context.noContent();
+            return context.end(204);
         }
     };
 };

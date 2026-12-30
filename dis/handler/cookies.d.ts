@@ -10,7 +10,7 @@ interface CookiesOptions {
     priority?: 'low' | 'medium' | 'high';
     sameSite?: 'lax' | 'strict' | 'none';
 }
-interface CookieItem {
+interface Cookie {
     value: string;
     path?: string;
     expires?: Date;
@@ -22,14 +22,19 @@ interface CookieItem {
     priority?: 'low' | 'medium' | 'high';
     sameSite?: 'lax' | 'strict' | 'none';
 }
-interface CookieItems {
-    [key: string]: CookieItem;
+interface Cookies {
+    [key: string]: Cookie;
 }
-export declare const getRequestCookies: (context: Context) => CookieItems;
-export declare const getResponseCookies: (context: Context) => CookieItems;
-export declare const setResponseCookies: (context: Context, cookies: CookieItems) => void;
-export declare const parseCookies: (cookies: string) => CookieItems;
-export declare const stringifyCookies: (cookies: CookieItems) => string;
+/**
+ * Gets the request cookie value
+ */
+export declare const getCookie: (context: Context, name: string) => string;
+/**
+ * Adds a new or overwrites a previous response cookie.
+ */
+export declare const setCookie: (context: Context, name: string, value: string, options?: CookiesOptions) => void;
+export declare const parseCookies: (cookies: string) => Cookies;
+export declare const stringifyCookies: (cookies: Cookies) => string;
 export declare const cookiesSymbol: unique symbol;
 /**
  * Path=/ restricts the cookie to the site origin
@@ -38,6 +43,6 @@ export declare const cookiesSymbol: unique symbol;
  * SameSite=Strict prevents cross-site sending
  * Priority=High reduces cookie-jar pressure
  */
-export declare const Cookies: (options: CookiesOptions) => (context: Context) => void;
+export declare const Cookies: (options?: CookiesOptions) => (context: Context) => void;
 export {};
 //# sourceMappingURL=cookies.d.ts.map
